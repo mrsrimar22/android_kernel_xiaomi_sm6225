@@ -2447,7 +2447,6 @@ static struct vfsmount *fs_set_subtype(struct vfsmount *mnt, const char *fstype)
 	return mnt;
 
  err:
-	mntput(mnt);
 	return ERR_PTR(err);
 }
 
@@ -2517,10 +2516,18 @@ static int do_new_mount(struct path *path, const char *fstype, int sb_flags,
 
 	mnt = vfs_kern_mount(type, sb_flags, name, data);
 	if (!IS_ERR(mnt) && (type->fs_flags & FS_HAS_SUBTYPE)) {
-		down_write(&mnt->mnt_sb->s_umount);
-		if (!mnt->mnt_sb->s_subtype)
-			mnt = fs_set_subtype(mnt, fstype);
-		up_write(&mnt->mnt_sb->s_umount);
+		struct super_block *sb = mnt->mnt_sb;
+		struct vfsmount *res = mnt;
+
+		down_write(&sb->s_umount);
+		if (!sb->s_subtype)
+			res = fs_set_subtype(mnt, fstype);
+		up_write(&sb->s_umount);
+		if (IS_ERR(res)) {
+			put_filesystem(type);
+			mntput(mnt);
+			return PTR_ERR(res);
+		}
 	}
 
 	put_filesystem(type);
