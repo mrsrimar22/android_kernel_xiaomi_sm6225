@@ -825,6 +825,7 @@ register_lock_class(struct lockdep_map *lock, unsigned int subclass, int force)
 	INIT_LIST_HEAD(&class->locks_before);
 	INIT_LIST_HEAD(&class->locks_after);
 	class->name_version = count_matching_names(class);
+	class->lock_type = lock->lock_type;
 	/*
 	 * We use RCU's safe list-add method to make
 	 * parallel walking of the hash-list safe:
@@ -1018,6 +1019,7 @@ static inline int get_lock_depth(struct lock_list *child)
 static int __bfs(struct lock_list *source_entry,
 		 void *data,
 		 int (*match)(struct lock_list *entry, void *data),
+		 int (*skip)(struct lock_list *entry, void *data),
 		 struct lock_list **target_entry,
 		 int forward)
 {
@@ -1025,6 +1027,9 @@ static int __bfs(struct lock_list *source_entry,
 	struct list_head *head;
 	struct circular_queue *cq = &lock_cq;
 	int ret = 1;
+
+	if (skip && skip(source_entry, data))
+		goto exit;
 
 	if (match(source_entry, data)) {
 		*target_entry = source_entry;
@@ -1064,6 +1069,8 @@ static int __bfs(struct lock_list *source_entry,
 			if (!lock_accessed(entry)) {
 				unsigned int cq_depth;
 				mark_lock_accessed(entry, lock);
+				if (skip && skip(entry, data))
+					continue;
 				if (match(entry, data)) {
 					*target_entry = entry;
 					ret = 0;
@@ -1087,18 +1094,20 @@ exit:
 static inline int __bfs_forwards(struct lock_list *src_entry,
 			void *data,
 			int (*match)(struct lock_list *entry, void *data),
+			int (*skip)(struct lock_list *entry, void *data),
 			struct lock_list **target_entry)
 {
-	return __bfs(src_entry, data, match, target_entry, 1);
+	return __bfs(src_entry, data, match, skip, target_entry, 1);
 
 }
 
 static inline int __bfs_backwards(struct lock_list *src_entry,
 			void *data,
 			int (*match)(struct lock_list *entry, void *data),
+			int (*skip)(struct lock_list *entry, void *data),
 			struct lock_list **target_entry)
 {
-	return __bfs(src_entry, data, match, target_entry, 0);
+	return __bfs(src_entry, data, match, skip, target_entry, 0);
 
 }
 
@@ -1279,7 +1288,7 @@ static unsigned long __lockdep_count_forward_deps(struct lock_list *this)
 	unsigned long  count = 0;
 	struct lock_list *target_entry;
 
-	__bfs_forwards(this, (void *)&count, noop_count, &target_entry);
+	__bfs_forwards(this, (void *)&count, noop_count, NULL, &target_entry);
 
 	return count;
 }
@@ -1307,7 +1316,7 @@ static unsigned long __lockdep_count_backward_deps(struct lock_list *this)
 	unsigned long  count = 0;
 	struct lock_list *target_entry;
 
-	__bfs_backwards(this, (void *)&count, noop_count, &target_entry);
+	__bfs_backwards(this, (void *)&count, noop_count, NULL, &target_entry);
 
 	return count;
 }
@@ -1331,6 +1340,19 @@ unsigned long lockdep_count_backward_deps(struct lock_class *class)
 	return ret;
 }
 
+static inline int usage_skip(struct lock_list *entry, void *data)
+{
+	/*
+	 * Skip local_lock() for irq inversion and redundancy detection.
+	 *
+	 * local_lock() is strictly per CPU and cannot be part of an IRQ
+	 * inversion dependency chain. It also cannot make a dependency
+	 * A -> B redundant via A -> local_lock() -> B, so make sure we
+	 * can tell it apart from regular locks here.
+	 */
+	return entry->class->lock_type == LD_LOCK_PERCPU;
+}
+
 /*
  * Prove that the dependency graph starting at <entry> can not
  * lead to <target>. Print an error and return 0 if it does.
@@ -1343,7 +1365,7 @@ check_noncircular(struct lock_list *root, struct lock_class *target,
 
 	debug_atomic_inc(nr_cyclic_checks);
 
-	result = __bfs_forwards(root, target, class_equal, target_entry);
+	result = __bfs_forwards(root, target, class_equal, NULL, target_entry);
 
 	return result;
 }
@@ -1356,7 +1378,8 @@ check_redundant(struct lock_list *root, struct lock_class *target,
 
 	debug_atomic_inc(nr_redundant_checks);
 
-	result = __bfs_forwards(root, target, class_equal, target_entry);
+	result = __bfs_forwards(root, target, class_equal, usage_skip,
+				target_entry);
 
 	return result;
 }
@@ -1372,8 +1395,6 @@ static inline int usage_match(struct lock_list *entry, void *bit)
 {
 	return entry->class->usage_mask & (1 << (enum lock_usage_bit)bit);
 }
-
-
 
 /*
  * Find a node in the forwards-direction dependency sub-graph starting
@@ -1393,7 +1414,8 @@ find_usage_forwards(struct lock_list *root, enum lock_usage_bit bit,
 
 	debug_atomic_inc(nr_find_usage_forwards_checks);
 
-	result = __bfs_forwards(root, (void *)bit, usage_match, target_entry);
+	result = __bfs_forwards(root, (void *)bit, usage_match, usage_skip,
+				target_entry);
 
 	return result;
 }
@@ -1416,7 +1438,8 @@ find_usage_backwards(struct lock_list *root, enum lock_usage_bit bit,
 
 	debug_atomic_inc(nr_find_usage_backwards_checks);
 
-	result = __bfs_backwards(root, (void *)bit, usage_match, target_entry);
+	result = __bfs_backwards(root, (void *)bit, usage_match, usage_skip,
+				 target_entry);
 
 	return result;
 }
@@ -3194,7 +3217,7 @@ static int mark_lock(struct task_struct *curr, struct held_lock *this,
  * Initialize a lock instance's lock-class mapping info:
  */
 static void __lockdep_init_map(struct lockdep_map *lock, const char *name,
-		      struct lock_class_key *key, int subclass)
+		      struct lock_class_key *key, int subclass, u8 lock_type)
 {
 	int i;
 
@@ -3214,6 +3237,7 @@ static void __lockdep_init_map(struct lockdep_map *lock, const char *name,
 	}
 
 	lock->name = name;
+	lock->lock_type = lock_type;
 
 	/*
 	 * No key, no joy, we need to hash something.
@@ -3258,9 +3282,17 @@ static void __lockdep_init_map(struct lockdep_map *lock, const char *name,
 void lockdep_init_map(struct lockdep_map *lock, const char *name,
 		      struct lock_class_key *key, int subclass)
 {
-	__lockdep_init_map(lock, name, key, subclass);
+	__lockdep_init_map(lock, name, key, subclass, LD_LOCK_NORMAL);
 }
 EXPORT_SYMBOL_GPL(lockdep_init_map);
+
+void lockdep_init_map_type(struct lockdep_map *lock, const char *name,
+			   struct lock_class_key *key, int subclass,
+			   u8 lock_type)
+{
+	__lockdep_init_map(lock, name, key, subclass, lock_type);
+}
+EXPORT_SYMBOL_GPL(lockdep_init_map_type);
 
 struct lock_class_key __lockdep_no_validate__;
 EXPORT_SYMBOL_GPL(__lockdep_no_validate__);

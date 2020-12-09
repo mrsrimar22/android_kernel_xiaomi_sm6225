@@ -21,6 +21,7 @@ typedef struct {
 # define LL_DEP_MAP_INIT(lockname)			\
 	.dep_map = {					\
 		.name = #lockname,			\
+		.lock_type = LD_LOCK_PERCPU,		\
 	}
 #else
 # define LL_DEP_MAP_INIT(lockname)
@@ -33,7 +34,8 @@ do {								\
 	static struct lock_class_key __key;			\
 								\
 	debug_check_no_locks_freed((void *)lock, sizeof(*lock));\
-	lockdep_init_map(&(lock)->dep_map, #lock, &__key, 0);	\
+	lockdep_init_map_type(&(lock)->dep_map, #lock, &__key, 0, \
+			      LD_LOCK_PERCPU);			\
 } while (0)
 
 #ifdef CONFIG_DEBUG_LOCK_ALLOC

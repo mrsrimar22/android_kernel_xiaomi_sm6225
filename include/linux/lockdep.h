@@ -21,6 +21,12 @@ extern int lock_stat;
 
 #include <linux/types.h>
 
+enum lockdep_lock_type {
+	LD_LOCK_NORMAL = 0,	/* normal, catch all */
+	LD_LOCK_PERCPU,		/* percpu */
+	LD_LOCK_MAX,
+};
+
 #ifdef CONFIG_LOCKDEP
 
 #include <linux/linkage.h>
@@ -106,6 +112,7 @@ struct lock_class {
 
 	const char			*name;
 	int				name_version;
+	u8				lock_type;
 
 #ifdef CONFIG_LOCK_STAT
 	unsigned long			contention_point[LOCKSTAT_POINTS];
@@ -154,6 +161,7 @@ struct lockdep_map {
 	struct lock_class_key		*key;
 	struct lock_class		*class_cache[NR_LOCKDEP_CACHING_CLASSES];
 	const char			*name;
+	u8				lock_type;
 #ifdef CONFIG_LOCK_STAT
 	int				cpu;
 	unsigned long			ip;
@@ -285,6 +293,9 @@ extern void lockdep_on(void);
 
 extern void lockdep_init_map(struct lockdep_map *lock, const char *name,
 			     struct lock_class_key *key, int subclass);
+extern void lockdep_init_map_type(struct lockdep_map *lock, const char *name,
+				  struct lock_class_key *key, int subclass,
+				  u8 lock_type);
 
 /*
  * Reinitialize a lock key - for cases where there is special locking or
@@ -411,6 +422,8 @@ static inline void lockdep_on(void)
 # define lockdep_init()				do { } while (0)
 # define lockdep_init_map(lock, name, key, sub) \
 		do { (void)(name); (void)(key); } while (0)
+# define lockdep_init_map_type(lock, name, key, sub, type) \
+		do { (void)(name); (void)(key); (void)(type); } while (0)
 # define lockdep_set_class(lock, key)		do { (void)(key); } while (0)
 # define lockdep_set_class_and_name(lock, key, name) \
 		do { (void)(key); (void)(name); } while (0)
