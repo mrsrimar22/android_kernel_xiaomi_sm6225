@@ -255,7 +255,8 @@ static void ipcomp_free_tfms(struct crypto_comp * __percpu *tfms)
 			break;
 	}
 
-	WARN_ON(!pos);
+	if (WARN_ON(list_entry_is_head(pos, &ipcomp_tfms_list, list)))
+		return;
 
 	if (--pos->users)
 		return;
