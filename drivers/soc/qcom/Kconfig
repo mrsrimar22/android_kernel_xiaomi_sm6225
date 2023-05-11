@@ -73,12 +73,12 @@ config QCOM_CPUSS_DUMP
 	  If unsure, say N
 
 config QCOM_RUN_QUEUE_STATS
-       bool "Enable collection and exporting of QTI Run Queue stats to userspace"
-       help
-        This option enables the driver to periodically collecting the statistics
-        of kernel run queue information and calculate the load of the system.
-        This information is exported to usespace via sysfs entries and userspace
-        algorithms uses info and decide when to turn on/off the cpu cores.
+	bool "Enable collection and exporting of QTI Run Queue stats to userspace"
+	help
+	  This option enables the driver to periodically collecting the statistics
+	  of kernel run queue information and calculate the load of the system.
+	  This information is exported to usespace via sysfs entries and userspace
+	  algorithms uses info and decide when to turn on/off the cpu cores.
 
 config MSM_QBT_HANDLER
 	bool "Event Handler for QTI Ultrasonic Fingerprint Sensor"
@@ -90,13 +90,13 @@ config MSM_QBT_HANDLER
 	  KEY_POWER, KEY_HOME.
 
 config QCOM_GSBI
-        tristate "QCOM General Serial Bus Interface"
-        depends on ARCH_QCOM
-        select MFD_SYSCON
-        help
-          Say y here to enable GSBI support.  The GSBI provides control
-          functions for connecting the underlying serial UART, SPI, and I2C
-          devices to the output pins.
+	tristate "QCOM General Serial Bus Interface"
+	depends on ARCH_QCOM
+	select MFD_SYSCON
+	help
+	  Say y here to enable GSBI support.  The GSBI provides control
+	  functions for connecting the underlying serial UART, SPI, and I2C
+	  devices to the output pins.
 
 config QCOM_IPCC
 	tristate "Qualcomm Technologies, Inc. IPCC driver"
@@ -165,9 +165,9 @@ config QCOM_MDT_LOADER
 	tristate "Qualcomm Technologies, Inc. Firmware parser for MDT format"
 	select QCOM_SCM
 	help
-	   Firmware parser driver parsers the MDT format and loads peripheral
-	   images into pre-allocated buffers. It uses the firmware loader
-	   framework available for loading firmware.
+	  Firmware parser driver parsers the MDT format and loads peripheral
+	  images into pre-allocated buffers. It uses the firmware loader
+	  framework available for loading firmware.
 
 config QPNP_PBS
 	tristate "PBS trigger support for QPNP PMIC"
@@ -276,20 +276,20 @@ config QCOM_SMD_RPM
 	  module. This will build a module called "qcom-smd-rpm".
 
 config MSM_SPM
-        bool "Driver support for SPM and AVS wrapper hardware"
-        help
-          Enables the support for SPM and AVS wrapper hardware on MSMs. SPM
-          hardware is used to manage the processor power during sleep. The
-          driver allows configuring SPM to allow different low power modes for
-          both core and L2.
+	bool "Driver support for SPM and AVS wrapper hardware"
+	help
+	  Enables the support for SPM and AVS wrapper hardware on MSMs. SPM
+	  hardware is used to manage the processor power during sleep. The
+	  driver allows configuring SPM to allow different low power modes for
+	  both core and L2.
 
 config MSM_L2_SPM
-        bool "SPM support for L2 cache"
-        help
-          Enable SPM driver support for L2 cache. Some MSM chipsets allow
-          control of L2 cache low power mode with a Subsystem Power manager.
-          Enabling this driver allows configuring L2 SPM for low power modes
-          on supported chipsets.
+	bool "SPM support for L2 cache"
+	help
+	  Enable SPM driver support for L2 cache. Some MSM chipsets allow
+	  control of L2 cache low power mode with a Subsystem Power manager.
+	  Enabling this driver allows configuring L2 SPM for low power modes
+	  on supported chipsets.
 
 config QCOM_SCM
 	bool "Secure Channel Manager (SCM) support"
@@ -475,13 +475,13 @@ config MSM_SYSMON_GLINK_COMM
 	  state-changes.
 
 config MSM_SYSMON_QMI_COMM
-       bool "MSM System Monitor communication support using QMI transport"
-       depends on QCOM_QMI_HELPERS && MSM_SUBSYSTEM_RESTART
-       help
-         This option adds support for MSM System Monitor APIs using the
-         QMI layer. The APIs provided may be used for notifying
-         subsystems within the SoC about other subsystems' power-up/down
-         state-changes.
+	bool "MSM System Monitor communication support using QMI transport"
+	depends on QCOM_QMI_HELPERS && MSM_SUBSYSTEM_RESTART
+	help
+	  This option adds support for MSM System Monitor APIs using the
+	  QMI layer. The APIs provided may be used for notifying
+	  subsystems within the SoC about other subsystems' power-up/down
+	  state-changes.
 
 config MSM_PIL_SSR_GENERIC
 	tristate "MSM Subsystem Boot Support"
@@ -492,6 +492,20 @@ config MSM_PIL_SSR_GENERIC
 	  interrupt for the subsystem and restarts it on a watchdog bite
 	  or a fatal error. Subsystems include LPASS, Venus, VPU, WCNSS and
 	  BCSS.
+
+config MSM_PIL_CHECK_NV_DESTROYED
+	bool "Check for destroyed NV after a modem subsystem restart"
+	depends on MSM_PIL_SSR_GENERIC
+	default y
+	help
+	  Watch the modem subsystem failure reason for the NV-destroyed
+	  signature. The reason is exposed through the
+	  checknv_errimei/errimei/reason sysfs attribute, which userspace
+	  can poll and read to restart the device into recovery.
+
+	  This is a vendor-specific diagnostic hook used by the matching
+	  userspace helper. If unsure, say Y.
+
 config MSM_BOOT_STATS
 	bool "Use MSM boot stats reporting"
 	help
@@ -501,11 +515,11 @@ config MSM_BOOT_STATS
 	  resolution of 31 bits as 1 bit is used as an overflow check.
 
 config QCOM_DCC_V2
-       bool "Qualcomm Technologies Data Capture and Compare enigne support for V2"
-       help
-         This option enables driver for Data Capture and Compare engine. DCC
-         driver provides interface to configure DCC block and read back
-         captured data from DCC's internal SRAM.
+	bool "Qualcomm Technologies Data Capture and Compare enigne support for V2"
+	help
+	  This option enables driver for Data Capture and Compare engine. DCC
+	  driver provides interface to configure DCC block and read back
+	  captured data from DCC's internal SRAM.
 
 config QCOM_EUD
 	tristate "QTI Embedded USB Debugger (EUD)"
@@ -549,10 +563,10 @@ config QCOM_APR
 	depends on ARCH_QCOM
 	depends on RPMSG
 	help
-          Enable APR IPC protocol support between
-          application processor and QDSP6. APR is
-          used by audio driver to configure QDSP6
-          ASM, ADM and AFE modules.
+	  Enable APR IPC protocol support between
+	  application processor and QDSP6. APR is
+	  used by audio driver to configure QDSP6
+	  ASM, ADM and AFE modules.
 
 config MSM_CORE_HANG_DETECT
 	tristate "MSM Core Hang Detection Support"
@@ -754,7 +768,7 @@ config QCOM_SMCINVOKE
 
 config MSM_EVENT_TIMER
 	bool "Event timer"
-        help
+	help
 	  This option enables a modules that manages a list of event timers
 	  that need to be monitored by the PM. The enables the PM code to
 	  monitor events that require the core to be awake and ready to
@@ -851,6 +865,7 @@ config MSM_JTAGV8
 	  and ETM registers are saved and restored across power collapse.
 	  If unsure, say 'N' here to avoid potential power, performance and
 	  memory penalty.
+
 config QTEE_SHM_BRIDGE
 	bool "QTI TEE shared memory bridge"
 	help
@@ -861,14 +876,26 @@ config QTEE_SHM_BRIDGE
 	  created by bridge driver.
 
 source "drivers/soc/qcom/memshare/Kconfig"
-config MSM_PERFORMANCE
-	tristate "msm performance driver to support userspace fmin/fmax request"
+
+config MSM_PERFORMANCE_LEGACY
+	bool "Legacy QCOM msm performance driver (reference only)"
+	depends on !MSM_PERFORMANCE
 	default n
 	help
-	This driver can restrict max freq or min freq of cpu cluster
-	when requested by the userspace by changing the cpufreq policy
-	fmin and fmax. The user space can request  the cpu freq change by
-	writing cpu#:freq values
+	  Legacy msm_performance. Kept only for reference/ABI comparison;
+	  do not enable together with CONFIG_MSM_PERFORMANCE.
+
+config MSM_PERFORMANCE
+	tristate "Minimal msm performance driver for QTI perf HAL"
+	depends on CPU_FREQ
+	default n
+	help
+	  New minimal msm_performance. Exposes the legacy
+	  /sys/module/msm_performance sysfs ABI used by userspace:
+	  cpu_min_freq/cpu_max_freq via cpufreq policy notifier,
+	  core_ctl_register and notify/* via core_ctl notifier, and
+	  events/cpu_hotplug for ABI compatibility.
+
 config QMP_DEBUGFS_CLIENT
 	bool "Debugfs Client to communicate with AOP using QMP protocol"
 	depends on DEBUG_FS

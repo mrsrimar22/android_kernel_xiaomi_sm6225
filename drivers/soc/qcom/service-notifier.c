@@ -65,7 +65,7 @@
 struct service_notif_info {
 	char service_path[SERVREG_NOTIF_NAME_LENGTH];
 	int instance_id;
-	struct srcu_notifier_head service_notif_rcvr_list;
+	struct blocking_notifier_head service_notif_rcvr_list;
 	struct list_head list;
 	int curr_state;
 };
@@ -132,7 +132,7 @@ static int service_notif_queue_notification(struct service_notif_info
 	if (service_notif->curr_state == notif_type)
 		return 0;
 
-	ret = srcu_notifier_call_chain(&service_notif->service_notif_rcvr_list,
+	ret = blocking_notifier_call_chain(&service_notif->service_notif_rcvr_list,
 							notif_type, info);
 	return ret;
 }
@@ -220,7 +220,7 @@ static void root_service_service_ind_cb(struct qmi_handle *qmi,
 				struct qmi_client_info, clnt_handle);
 	struct qmi_servreg_notif_state_updated_ind_msg_v01 ind_msg =
 		*((struct qmi_servreg_notif_state_updated_ind_msg_v01 *)data);
-	struct ind_req_resp *ind_info = kmalloc(sizeof(*ind_info), GFP_KERNEL);
+	struct ind_req_resp *ind_info = kzalloc(sizeof(*ind_info), GFP_KERNEL);
 
 	if (!ind_info)
 		return;
@@ -454,7 +454,7 @@ static void *add_service_notif(const char *service_path, int instance_id,
 {
 	struct service_notif_info *service_notif;
 	struct qmi_client_info *tmp, *qmi_data;
-	long int rc;
+	int rc;
 	char subsys[SERVREG_NOTIF_NAME_LENGTH];
 
 	rc = find_subsys(service_path, subsys);
@@ -467,8 +467,8 @@ static void *add_service_notif(const char *service_path, int instance_id,
 	if (!service_notif)
 		return ERR_PTR(-ENOMEM);
 
-	strlcpy(service_notif->service_path, service_path,
-		ARRAY_SIZE(service_notif->service_path));
+	strscpy(service_notif->service_path, service_path,
+		sizeof(service_notif->service_path));
 	service_notif->instance_id = instance_id;
 
 	/* If we already have a connection to the root PD on which the remote
@@ -504,8 +504,8 @@ static void *add_service_notif(const char *service_path, int instance_id,
 	}
 
 	qmi_data->instance_id = instance_id;
-	strlcpy(qmi_data->service_path, service_path,
-		ARRAY_SIZE(service_notif->service_path));
+	strscpy(qmi_data->service_path, service_path,
+		sizeof(qmi_data->service_path));
 	qmi_data->svc_event_wq = create_singlethread_workqueue(subsys);
 	if (!qmi_data->svc_event_wq) {
 		rc = -ENOMEM;
@@ -529,14 +529,19 @@ static void *add_service_notif(const char *service_path, int instance_id,
 			&server_ops,
 			qmi_indication_handler);
 	if (rc < 0) {
-		pr_err("Service Notifier qmi handle init failed rc:%ld\n", rc);
+		pr_err("Service Notifier qmi handle init failed rc:%d\n", rc);
 		goto exit;
 	}
 
-	qmi_add_lookup(&qmi_data->clnt_handle,
-			SERVREG_NOTIF_SERVICE_ID,
-			SERVREG_NOTIF_SERVICE_VERS_V01,
-			instance_id);
+	rc = qmi_add_lookup(&qmi_data->clnt_handle,
+			   SERVREG_NOTIF_SERVICE_ID,
+			   SERVREG_NOTIF_SERVICE_VERS_V01,
+			   instance_id);
+	if (rc < 0) {
+		pr_err("Service Notifier qmi add lookup failed rc:%d\n", rc);
+		qmi_handle_release(&qmi_data->clnt_handle);
+		goto exit;
+	}
 
 	qmi_data->ssr_notifier.notifier_call = ssr_event_notify;
 	qmi_data->ssr_handle = subsys_notif_register_notifier(subsys,
@@ -555,7 +560,7 @@ static void *add_service_notif(const char *service_path, int instance_id,
 	mutex_unlock(&qmi_list_lock);
 
 add_service_list:
-	srcu_init_notifier_head(&service_notif->service_notif_rcvr_list);
+	BLOCKING_INIT_NOTIFIER_HEAD(&service_notif->service_notif_rcvr_list);
 
 	mutex_lock(&service_list_lock);
 	INIT_LIST_HEAD(&service_notif->list);
@@ -686,7 +691,7 @@ void *service_notif_register_notifier(const char *service_path, int instance_id,
 			goto exit;
 	}
 
-	ret = srcu_notifier_chain_register(
+	ret = blocking_notifier_chain_register(
 				&service_notif->service_notif_rcvr_list, nb);
 	*curr_state = service_notif->curr_state;
 	if (ret < 0)
@@ -712,10 +717,10 @@ int service_notif_unregister_notifier(void *service_notif_handle,
 		return -EINVAL;
 
 	service_notif = (struct service_notif_info *)service_notif_handle;
-	if (service_notif < 0)
+	if (IS_ERR(service_notif))
 		return -EINVAL;
 
-	return srcu_notifier_chain_unregister(
+	return blocking_notifier_chain_unregister(
 				&service_notif->service_notif_rcvr_list, nb);
 }
 EXPORT_SYMBOL(service_notif_unregister_notifier);

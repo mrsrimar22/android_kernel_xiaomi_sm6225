@@ -1953,6 +1953,10 @@ void subsys_unregister(struct subsys_device *subsys)
 		sysmon_notifier_unregister(subsys->desc);
 		if (subsys->desc->edge)
 			sysmon_glink_unregister(subsys->desc);
+		if (subsys->notify) {
+			subsys_notif_remove_subsys(subsys->notify);
+			subsys->notify = NULL;
+		}
 		put_device(&subsys->dev);
 	}
 }

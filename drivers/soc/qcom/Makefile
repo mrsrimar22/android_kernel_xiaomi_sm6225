@@ -31,7 +31,7 @@ obj-$(CONFIG_QCOM_APR) += apr.o
 obj-$(CONFIG_QCOM_SECURE_BUFFER) += secure_buffer.o
 obj-$(CONFIG_MSM_TZ_SMMU) += msm_tz_smmu.o
 CFLAGS_scm.o :=$(call as-instr,.arch_extension sec,-DREQUIRES_SEC=1)
-obj-$(CONFIG_QCOM_SCM)  +=      scm.o
+obj-$(CONFIG_QCOM_SCM) += scm.o
 obj-$(CONFIG_QCOM_EARLY_RANDOM) += early_random.o
 obj-$(CONFIG_MSM_SPSS_UTILS) += spss_utils.o
 obj-$(CONFIG_QTEE_SHM_BRIDGE) += qtee_shmbridge.o
@@ -48,8 +48,8 @@ obj-$(CONFIG_MSM_SYSMON_GLINK_COMM) += sysmon-glink.o
 obj-$(CONFIG_MSM_SYSMON_QMI_COMM) += sysmon-qmi.o
 obj-$(CONFIG_MSM_PIL_MSS_QDSP6V5) += pil-q6v5.o pil-msa.o pil-q6v5-mss.o
 obj-$(CONFIG_MSM_PIL_SSR_GENERIC) += subsys-pil-tz.o
-obj-$(CONFIG_MEM_SHARE_QMI_SERVICE)		+= memshare/
-obj-$(CONFIG_MSM_PIL)   +=      peripheral-loader.o
+obj-$(CONFIG_MEM_SHARE_QMI_SERVICE)	+= memshare/
+obj-$(CONFIG_MSM_PIL) += peripheral-loader.o
 obj-$(CONFIG_MSM_SPCOM) += spcom.o
 obj-$(CONFIG_MSM_CDSP_LOADER) += qdsp6v2/
 obj-$(CONFIG_MSM_JTAGV8) += jtagv8.o jtagv8-etm.o
@@ -82,9 +82,9 @@ obj-$(CONFIG_MSM_REMOTEQDSS) += remoteqdss.o
 obj-$(CONFIG_MSM_EVENT_TIMER) += event_timer.o
 obj-$(CONFIG_MSM_IDLE_STATS)	+= lpm-stats.o
 ifdef CONFIG_QCOM_RPMH
-       obj-$(CONFIG_QTI_RPM_STATS_LOG) += rpmh_master_stat.o
+obj-$(CONFIG_QTI_RPM_STATS_LOG) += rpmh_master_stat.o
 else
-       obj-$(CONFIG_QTI_RPM_STATS_LOG) += rpm_master_stat.o
+obj-$(CONFIG_QTI_RPM_STATS_LOG) += rpm_master_stat.o
 endif
 obj-$(CONFIG_QCOM_DCC) += dcc.o
 obj-$(CONFIG_QTI_RPM_STATS_LOG) += rpm_stats.o
@@ -92,9 +92,11 @@ obj-$(CONFIG_QCOM_MEM_OFFLINE) += mem-offline.o
 obj-$(CONFIG_QTI_DDR_STATS_LOG) += ddr_stats.o
 obj-$(CONFIG_QMP_DEBUGFS_CLIENT) += qmp-debugfs-client.o
 obj-$(CONFIG_QCOM_HYP_CORE_CTL) += hyp_core_ctl.o
+# Legacy QCOM msm_performance driver is stubbed out behind a build rule.
+obj-$(CONFIG_MSM_PERFORMANCE_LEGACY) += msm_performance_legacy.o
 obj-$(CONFIG_MSM_PERFORMANCE) += msm_performance.o
 ifdef CONFIG_DEBUG_FS
-obj-$(CONFIG_MSM_RPM_SMD)   +=  rpm-smd-debug.o
+obj-$(CONFIG_MSM_RPM_SMD) += rpm-smd-debug.o
 endif
 obj-$(CONFIG_QCOM_CDSP_RM) += cdsprm.o
 obj-$(CONFIG_ICNSS) += msm_icnss.o
@@ -110,3 +112,4 @@ obj-$(CONFIG_QTI_CRYPTO_TZ) += crypto-qti-tz.o
 obj-$(CONFIG_QTI_HW_KEY_MANAGER) += hwkm_qti.o
 hwkm_qti-y += hwkm.o
 obj-$(CONFIG_MSM_BAM_DMUX) += bam_dmux.o
+obj-y += serial_num.o

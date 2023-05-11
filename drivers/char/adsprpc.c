@@ -4972,15 +4972,17 @@ pdr_register:
 			pdr->domain_list[i].name,
 			pdr->domain_list[i].instance_id,
 			&spd->pdrnb, &curr_state);
-		if (IS_ERR_OR_NULL(spd->pdrhandle))
+		if (IS_ERR_OR_NULL(spd->pdrhandle)) {
 			pr_warn("adsprpc: %s: PDR notifier for %s register failed for %s (%s) with err %ld\n",
 				__func__, gcinfo[spd->cid].subsys,
 				pdr->domain_list[i].name, spd->servloc_name,
 				PTR_ERR(spd->pdrhandle));
-		else
+			spd->pdrhandle = NULL;
+		} else {
 			pr_info("adsprpc: %s: PDR notifier for %s registered for %s (%s)\n",
 			__func__, gcinfo[spd->cid].subsys,
 			pdr->domain_list[i].name, spd->servloc_name);
+		}
 	} else {
 		pr_warn("adsprpc: %s: %s (%s) notifier is already registered for %s\n",
 			__func__, pdr->domain_list[i].name,
@@ -5587,6 +5589,18 @@ static int __init fastrpc_device_init(void)
 	return 0;
 device_create_bail:
 	for (i = 0; i < NUM_CHANNELS; i++) {
+		int j;
+
+		for (j = 0; j < NUM_SESSIONS; j++) {
+			struct fastrpc_static_pd *spd = &me->channel[i].spd[j];
+
+			if (spd->pdrhandle) {
+				service_notif_unregister_notifier(
+							spd->pdrhandle,
+							&spd->pdrnb);
+				spd->pdrhandle = NULL;
+			}
+		}
 		if (me->channel[i].handle)
 			subsys_notif_unregister_notifier(me->channel[i].handle,
 							&me->channel[i].nb);
@@ -5616,8 +5630,20 @@ static void __exit fastrpc_device_exit(void)
 	fastrpc_file_list_dtor(me);
 	fastrpc_deinit();
 	for (i = 0; i < NUM_CHANNELS; i++) {
+		int j;
+
 		if (!gcinfo[i].name)
 			continue;
+		for (j = 0; j < NUM_SESSIONS; j++) {
+			struct fastrpc_static_pd *spd = &me->channel[i].spd[j];
+
+			if (spd->pdrhandle) {
+				service_notif_unregister_notifier(
+							spd->pdrhandle,
+							&spd->pdrnb);
+				spd->pdrhandle = NULL;
+			}
+		}
 		if (me->channel[i].ipc_log_ctx)
 			ipc_log_context_destroy(me->channel[i].ipc_log_ctx);
 		subsys_notif_unregister_notifier(me->channel[i].handle,

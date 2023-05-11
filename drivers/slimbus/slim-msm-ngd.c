@@ -237,6 +237,7 @@ static void ngd_reg_ssr(struct msm_slim_ctrl *dev)
 		dev_err(dev->dev,
 			"subsys_notif_register_notifier failed %ld\n",
 			PTR_ERR(dev->dsp.domr));
+		dev->dsp.domr = NULL;
 		return;
 	}
 	dev->dsp.dom_t = MSM_SLIM_DOM_SS;
@@ -319,10 +320,12 @@ static int dsp_domr_notify_cb(struct notifier_block *n, unsigned long code,
 			schedule_work(&dev->dsp.dom_up);
 		}
 
-		if (IS_ERR_OR_NULL(dev->dsp.domr))
+		if (IS_ERR_OR_NULL(dev->dsp.domr)) {
+			dev->dsp.domr = NULL;
 			ngd_reg_ssr(dev);
-		else
+		} else {
 			dev->dsp.dom_t = MSM_SLIM_DOM_PD;
+		}
 		break;
 	case LOCATOR_DOWN:
 		ngd_reg_ssr(dev);
@@ -2134,15 +2137,21 @@ static int ngd_slim_remove(struct platform_device *pdev)
 				&dev_attr_debug_mask.attr);
 	ngd_slim_qmi_svc_event_deinit(&dev->qmi);
 	pm_runtime_disable(&pdev->dev);
-	if (dev->dsp.dom_t == MSM_SLIM_DOM_SS)
+	if (dev->dsp.dom_t == MSM_SLIM_DOM_SS && dev->dsp.domr) {
 		subsys_notif_unregister_notifier(dev->dsp.domr,
 						&dev->dsp.nb);
-	if (dev->dsp.dom_t == MSM_SLIM_DOM_PD)
+		dev->dsp.domr = NULL;
+	}
+	if (dev->dsp.dom_t == MSM_SLIM_DOM_PD && dev->dsp.domr) {
 		service_notif_unregister_notifier(dev->dsp.domr,
 						&dev->dsp.nb);
-	if (!IS_ERR_OR_NULL(dev->ext_mdm.domr))
+		dev->dsp.domr = NULL;
+	}
+	if (!IS_ERR_OR_NULL(dev->ext_mdm.domr)) {
 		subsys_notif_unregister_notifier(dev->ext_mdm.domr,
 						&dev->ext_mdm.nb);
+		dev->ext_mdm.domr = NULL;
+	}
 	kfree(dev->bulk.base);
 	free_irq(dev->irq, dev);
 	slim_del_controller(&dev->ctrl);
