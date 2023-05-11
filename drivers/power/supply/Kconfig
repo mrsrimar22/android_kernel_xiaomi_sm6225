@@ -646,6 +646,17 @@ config CHARGER_CROS_USBPD
 	  what is connected to USB PD ports from the EC and converts
 	  that into power_supply properties.
 
+config PMIC_VOTER
+	tristate
+	help
+	  Shared PMIC votable helper used by the charger, fuel gauge
+	  and charge pump drivers. Selected by its users.
+
 source "drivers/power/supply/qcom/Kconfig"
+source "drivers/power/supply/battery_secret/Kconfig"
+source "drivers/power/supply/nopmi/Kconfig"
+source "drivers/power/supply/maxim/Kconfig"
+source "drivers/power/supply/syv/Kconfig"
+source "drivers/power/supply/cp_manager/Kconfig"
 
 endif # POWER_SUPPLY
