@@ -4,6 +4,7 @@
  */
 
 #include <linux/module.h>
+#include <linux/notifier.h>
 #include <linux/slab.h>
 #include <soc/qcom/service-locator.h>
 #include <soc/qcom/service-notifier.h>
@@ -16,7 +17,7 @@ static struct pd_qmi_client_data audio_pdr_services[AUDIO_PDR_DOMAIN_MAX] = {
 	}
 };
 
-struct srcu_notifier_head audio_pdr_cb_list;
+BLOCKING_NOTIFIER_HEAD(audio_pdr_cb_list);
 
 static int audio_pdr_locator_callback(struct notifier_block *this,
 				      unsigned long opcode, void *data)
@@ -44,7 +45,7 @@ static int audio_pdr_locator_callback(struct notifier_block *this,
 			audio_pdr_services[AUDIO_PDR_DOMAIN_ADSP].service_name,
 			audio_pdr_services[AUDIO_PDR_DOMAIN_ADSP].total_domains);
 done:
-	srcu_notifier_call_chain(&audio_pdr_cb_list, pdr_state, NULL);
+	blocking_notifier_call_chain(&audio_pdr_cb_list, pdr_state, NULL);
 	return NOTIFY_OK;
 }
 
@@ -67,7 +68,7 @@ int audio_pdr_register(struct notifier_block *nb)
 		pr_err("%s: Notifier block is NULL\n", __func__);
 		return -EINVAL;
 	}
-	return srcu_notifier_chain_register(&audio_pdr_cb_list, nb);
+	return blocking_notifier_chain_register(&audio_pdr_cb_list, nb);
 }
 EXPORT_SYMBOL(audio_pdr_register);
 
@@ -85,7 +86,7 @@ int audio_pdr_deregister(struct notifier_block *nb)
 		pr_err("%s: Notifier block is NULL\n", __func__);
 		return -EINVAL;
 	}
-	return srcu_notifier_chain_unregister(&audio_pdr_cb_list, nb);
+	return blocking_notifier_chain_unregister(&audio_pdr_cb_list, nb);
 }
 EXPORT_SYMBOL(audio_pdr_deregister);
 
@@ -119,8 +120,8 @@ int audio_pdr_service_deregister(void *service_handle,
 {
 	int ret;
 
-	if (service_handle == NULL) {
-		pr_err("%s: service handle is NULL\n", __func__);
+	if (IS_ERR_OR_NULL(service_handle)) {
+		pr_err("%s: service handle is invalid\n", __func__);
 		ret = -EINVAL;
 		goto done;
 	}
@@ -135,17 +136,9 @@ done:
 }
 EXPORT_SYMBOL(audio_pdr_service_deregister);
 
-static int __init audio_pdr_subsys_init(void)
-{
-	srcu_init_notifier_head(&audio_pdr_cb_list);
-	return 0;
-}
-
 static int __init audio_pdr_late_init(void)
 {
 	int ret;
-
-	audio_pdr_subsys_init();
 
 	ret = get_service_location(
 		audio_pdr_services[AUDIO_PDR_DOMAIN_ADSP].client_name,
@@ -154,7 +147,7 @@ static int __init audio_pdr_late_init(void)
 	if (ret < 0) {
 		pr_err("%s get_service_location failed ret %d\n",
 			__func__, ret);
-		srcu_notifier_call_chain(&audio_pdr_cb_list,
+		blocking_notifier_call_chain(&audio_pdr_cb_list,
 					 AUDIO_PDR_FRAMEWORK_DOWN, NULL);
 	}
 
