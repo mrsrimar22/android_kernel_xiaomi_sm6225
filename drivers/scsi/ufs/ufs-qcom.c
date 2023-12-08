@@ -926,8 +926,7 @@ static int ufs_qcom_full_reset(struct ufs_hba *hba)
 	}
 
 	reenable_intr = hba->is_irq_enabled;
-	disable_irq(hba->irq);
-	hba->is_irq_enabled = false;
+	ufshcd_disable_irq(hba);
 
 	ret = reset_control_assert(hba->core_reset);
 	if (ret) {
@@ -949,10 +948,8 @@ static int ufs_qcom_full_reset(struct ufs_hba *hba)
 				__func__, ret);
 
 out:
-	if (reenable_intr) {
-		enable_irq(hba->irq);
-		hba->is_irq_enabled = true;
-	}
+	if (reenable_intr)
+		ufshcd_enable_irq(hba);
 
 	return ret;
 }
