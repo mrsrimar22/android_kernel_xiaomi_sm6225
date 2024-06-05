@@ -2017,8 +2017,10 @@ static int ethtool_get_phy_stats(struct net_device *dev, void __user *useraddr)
 
 	if (dev->phydev && !ops->get_ethtool_phy_stats)
 		n_stats = phy_ethtool_get_sset_count(dev->phydev);
-	else
+	else if (ops->get_sset_count)
 		n_stats = ops->get_sset_count(dev, ETH_SS_PHY_STATS);
+	else
+		return -EOPNOTSUPP;
 	if (n_stats < 0)
 		return n_stats;
 	if (n_stats > S32_MAX / sizeof(u64))
