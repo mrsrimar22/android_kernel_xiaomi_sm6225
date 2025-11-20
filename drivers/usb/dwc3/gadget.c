@@ -318,6 +318,9 @@ void dwc3_gadget_giveback(struct dwc3_ep *dep, struct dwc3_request *req,
 {
 	struct dwc3			*dwc = dep->dwc;
 
+	if (req->request.status != -EINPROGRESS)
+		return;
+
 	dwc3_gadget_del_and_unmap_request(dep, req, status);
 
 	if (usb_endpoint_xfer_isoc(dep->endpoint.desc) &&
