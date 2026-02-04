@@ -37,10 +37,11 @@
 enum {
 	/* panel: power on */
 	DRM_PANEL_BLANK_UNBLANK,
+	/* panel: low power mode */
+	DRM_PANEL_BLANK_LP1,
+	DRM_PANEL_BLANK_LP2,
 	/* panel: power off */
 	DRM_PANEL_BLANK_POWERDOWN,
-	/* panel: low power mode */
-	DRM_PANEL_BLANK_LP,
 	/* fps change */
 	DRM_PANEL_BLANK_FPS_CHANGE,
 };

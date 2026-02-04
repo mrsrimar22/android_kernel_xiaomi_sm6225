@@ -892,8 +892,10 @@ static int _sde_kms_get_blank(struct drm_crtc_state *crtc_state,
 		blank = DRM_PANEL_BLANK_UNBLANK;
 		break;
 	case SDE_MODE_DPMS_LP1:
+		blank = DRM_PANEL_BLANK_LP1;
+		break;
 	case SDE_MODE_DPMS_LP2:
-		blank = DRM_PANEL_BLANK_LP;
+		blank = DRM_PANEL_BLANK_LP2;
 		break;
 	case SDE_MODE_DPMS_OFF:
 	default:
@@ -935,7 +937,7 @@ static void _sde_kms_drm_check_dpms(struct drm_atomic_state *old_state,
 		}
 
 		if ((old_mode != new_mode) || (old_fps != new_fps)) {
-			struct drm_panel_notifier notifier_data;
+			struct drm_panel_notifier notifier_data = { 0 };
 
 			SDE_EVT32(old_mode, new_mode, old_fps, new_fps,
 				connector->panel, crtc->state->active,
