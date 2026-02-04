@@ -163,13 +163,8 @@ static void dsi_bridge_pre_enable(struct drm_bridge *bridge)
 	int rc = 0;
 	struct dsi_bridge *c_bridge = to_dsi_bridge(bridge);
 
-	if (!bridge) {
+	if (!bridge || !c_bridge || !c_bridge->display || !c_bridge->display->panel) {
 		DSI_ERR("Invalid params\n");
-		return;
-	}
-
-	if (!c_bridge || !c_bridge->display || !c_bridge->display->panel) {
-		DSI_ERR("Incorrect bridge details\n");
 		return;
 	}
 
@@ -208,6 +203,8 @@ static void dsi_bridge_pre_enable(struct drm_bridge *bridge)
 		DSI_ERR("[%d] DSI display enable failed, rc=%d\n",
 				c_bridge->id, rc);
 		(void)dsi_display_unprepare(c_bridge->display);
+		SDE_ATRACE_END("dsi_display_enable");
+		return;
 	}
 	SDE_ATRACE_END("dsi_display_enable");
 
@@ -253,18 +250,18 @@ static void dsi_bridge_disable(struct drm_bridge *bridge)
 {
 	int rc = 0;
 	int private_flags;
-	struct dsi_display *display;
 	struct dsi_bridge *c_bridge = to_dsi_bridge(bridge);
+	struct dsi_display *display = c_bridge ? c_bridge->display : NULL;
 
-	if (!bridge) {
+	if (!bridge || !c_bridge || !display) {
 		DSI_ERR("Invalid params\n");
 		return;
 	}
-	display = c_bridge->display;
+
 	private_flags =
 		bridge->encoder->crtc->state->adjusted_mode.private_flags;
 
-	if (display && display->drm_conn) {
+	if (display->drm_conn) {
 		display->poms_pending =
 			private_flags & MSM_MODE_FLAG_SEAMLESS_POMS;
 
@@ -283,7 +280,7 @@ static void dsi_bridge_post_disable(struct drm_bridge *bridge)
 	int rc = 0;
 	struct dsi_bridge *c_bridge = to_dsi_bridge(bridge);
 
-	if (!bridge) {
+	if (!bridge || !c_bridge || !c_bridge->display) {
 		DSI_ERR("Invalid params\n");
 		return;
 	}
@@ -295,6 +292,7 @@ static void dsi_bridge_post_disable(struct drm_bridge *bridge)
 		DSI_ERR("[%d] DSI display disable failed, rc=%d\n",
 		       c_bridge->id, rc);
 		SDE_ATRACE_END("dsi_display_disable");
+		SDE_ATRACE_END("dsi_bridge_post_disable");
 		return;
 	}
 	SDE_ATRACE_END("dsi_display_disable");
