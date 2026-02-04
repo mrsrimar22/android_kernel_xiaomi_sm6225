@@ -276,6 +276,8 @@ struct dsi_display {
 	bool queue_cmd_waits;
 	bool comp_added;
 	struct workqueue_struct *dma_cmd_workq;
+
+	atomic_t display_enabled;
 };
 
 #define to_dsi_display(x) container_of((x), struct dsi_display, host)
