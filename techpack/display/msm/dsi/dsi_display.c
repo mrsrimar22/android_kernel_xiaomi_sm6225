@@ -7619,6 +7619,7 @@ int dsi_display_enable(struct dsi_display *display)
 		}
 
 		display->panel->panel_initialized = true;
+		dsi_panel_esd_err_irq_ctrl(display->panel, true);
 		DSI_DEBUG("cont splash enabled, display enable not required\n");
 		return 0;
 	}
