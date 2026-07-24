@@ -29,6 +29,7 @@
 #include <linux/firmware.h>
 #include <linux/remoteproc.h>
 #include <linux/elf.h>
+#include <linux/overflow.h>
 
 #include "remoteproc_internal.h"
 
@@ -45,6 +46,8 @@ int rproc_elf_sanity_check(struct rproc *rproc, const struct firmware *fw)
 	struct device *dev = &rproc->dev;
 	struct elf32_hdr *ehdr;
 	char class;
+	size_t shend;
+	u16 shnum, shstrndx;
 
 	if (!fw) {
 		dev_err(dev, "failed to load %s\n", name);
@@ -75,7 +78,27 @@ int rproc_elf_sanity_check(struct rproc *rproc, const struct firmware *fw)
 		return -EINVAL;
 	}
 
-	if (fw->size < ehdr->e_shoff + sizeof(struct elf32_shdr)) {
+	shnum = ehdr->e_shnum;
+	shstrndx = ehdr->e_shstrndx;
+
+	/* keeps e_shoff in size_t range for the two bounds below */
+	if (ehdr->e_shoff > fw->size) {
+		dev_err(dev, "Section header table is out of bounds\n");
+		return -EINVAL;
+	}
+
+	if (shnum) {
+		shend = size_add(size_mul(sizeof(struct elf32_shdr), shnum),
+				 ehdr->e_shoff);
+		if (shend > fw->size) {
+			dev_err(dev, "Section headers are out of bounds\n");
+			return -EINVAL;
+		}
+	}
+
+	shend = size_add(size_mul(sizeof(struct elf32_shdr), (size_t)shstrndx + 1),
+			 ehdr->e_shoff);
+	if (shend > fw->size) {
 		dev_err(dev, "Image is too small\n");
 		return -EINVAL;
 	}
