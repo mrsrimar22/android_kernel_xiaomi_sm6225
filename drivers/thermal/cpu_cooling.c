@@ -154,9 +154,13 @@ static int cpufreq_thermal_notifier(struct notifier_block *nb,
 		 */
 		clipped_freq = cpufreq_cdev->clipped_freq;
 		floor_freq = cpufreq_cdev->floor_freq;
+#ifdef CONFIG_ARCH_QCOM
+		cpufreq_verify_within_limits(policy, floor_freq, clipped_freq);
+#else
 		if (policy->max > clipped_freq || policy->min < floor_freq)
 			cpufreq_verify_within_limits(policy, floor_freq,
 							clipped_freq);
+#endif
 		break;
 	}
 
@@ -420,15 +424,66 @@ static int cpufreq_set_cur_state(struct thermal_cooling_device *cdev,
 	 * can handle the CPU freq mitigation, if not, notify cpufreq
 	 * framework.
 	 */
+#ifdef CONFIG_ARCH_QCOM
+	get_online_cpus();
+	cpufreq_update_policy(cpufreq_cdev->policy->cpu);
+	put_online_cpus();
+#else
 	if (cpufreq_cdev->plat_ops &&
 		cpufreq_cdev->plat_ops->ceil_limit)
 		cpufreq_cdev->plat_ops->ceil_limit(cpufreq_cdev->policy->cpu,
 							clip_freq);
 	else
 		cpufreq_update_policy(cpufreq_cdev->policy->cpu);
+#endif
 
 	return 0;
 }
+
+#ifdef CONFIG_ARCH_QCOM
+/*
+ * cpu_limits_set_level - apply an external per-CPU frequency ceiling.
+ * @cpu: any CPU in the policy to update.
+ * @max_freq: requested maximum frequency in kHz.
+ *
+ * Return: 0 on success, -EINVAL for an invalid CPU, or -ENODEV if the
+ * CPU has no registered cpufreq cooling device.
+ */
+int cpu_limits_set_level(unsigned int cpu, unsigned int max_freq)
+{
+	struct cpufreq_cooling_device *cpufreq_cdev;
+	struct thermal_cooling_device *cdev = NULL;
+	unsigned long state = 0;
+	unsigned long level;
+	int ret;
+
+	if (cpu >= nr_cpu_ids)
+		return -EINVAL;
+
+	mutex_lock(&cooling_list_lock);
+	list_for_each_entry(cpufreq_cdev, &cpufreq_cdev_list, node) {
+		if (!cpumask_test_cpu(cpu, cpufreq_cdev->policy->related_cpus))
+			continue;
+
+		state = cpufreq_cdev->max_level;
+		for (level = 0; level <= cpufreq_cdev->max_level; level++) {
+			if (get_state_freq(cpufreq_cdev, level) <= max_freq) {
+				state = level;
+				break;
+			}
+		}
+		cdev = cpufreq_cdev->cdev;
+		break;
+	}
+	mutex_unlock(&cooling_list_lock);
+
+	if (!cdev)
+		return -ENODEV;
+
+	ret = cdev->ops->set_cur_state(cdev, state);
+	return ret;
+}
+#endif
 
 #ifdef CONFIG_ENERGY_MODEL
 /**
@@ -702,7 +757,11 @@ __cpufreq_cooling_register(struct device_node *np,
 	list_add(&cpufreq_cdev->node, &cpufreq_cdev_list);
 	mutex_unlock(&cooling_list_lock);
 
+#ifdef CONFIG_ARCH_QCOM
+	if (first)
+#else
 	if (first && !cpufreq_cdev->plat_ops)
+#endif
 		cpufreq_register_notifier(&thermal_cpufreq_notifier_block,
 					  CPUFREQ_POLICY_NOTIFIER);
 
@@ -842,10 +901,16 @@ void cpufreq_cooling_unregister(struct thermal_cooling_device *cdev)
 	mutex_unlock(&cooling_list_lock);
 
 	if (last) {
+#ifdef CONFIG_ARCH_QCOM
+		cpufreq_unregister_notifier(
+				&thermal_cpufreq_notifier_block,
+				CPUFREQ_POLICY_NOTIFIER);
+#else
 		if (!cpufreq_cdev->plat_ops)
 			cpufreq_unregister_notifier(
 					&thermal_cpufreq_notifier_block,
 					CPUFREQ_POLICY_NOTIFIER);
+#endif
 	}
 
 	thermal_cooling_device_unregister(cpufreq_cdev->cdev);

@@ -37,6 +37,10 @@ struct cpu_cooling_ops {
 };
 
 #ifdef CONFIG_CPU_THERMAL
+#ifdef CONFIG_ARCH_QCOM
+int cpu_limits_set_level(unsigned int cpu, unsigned int max_freq);
+#endif
+
 /**
  * cpufreq_cooling_register - function to create cpufreq cooling device.
  * @policy: cpufreq policy.
@@ -81,6 +85,14 @@ void cpufreq_cooling_unregister(struct thermal_cooling_device *cdev)
 {
 	return;
 }
+
+#ifdef CONFIG_ARCH_QCOM
+static inline int
+cpu_limits_set_level(unsigned int cpu, unsigned int max_freq)
+{
+	return 0;
+}
+#endif
 #endif	/* CONFIG_CPU_THERMAL */
 
 #if defined(CONFIG_THERMAL_OF) && defined(CONFIG_CPU_THERMAL)

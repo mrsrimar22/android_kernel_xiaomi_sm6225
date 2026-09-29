@@ -935,9 +935,23 @@ static void thermal_cdev_release(struct device *dev)
 	kfree(cdev);
 }
 
-static struct class thermal_class = {
+static void thermal_class_release(struct device *dev)
+{
+	/*
+	 * Device created by the thermal_message platform driver via
+	 * device_create_with_groups(); drvdata is devm-managed, only
+	 * the embedded struct device has to be released here.
+	 */
+	if (!strncmp(dev_name(dev), "thermal_message",
+		     sizeof("thermal_message") - 1))
+		kfree(dev);
+}
+
+struct class thermal_class = {
 	.name = "thermal",
+	.dev_release = thermal_class_release,
 };
+EXPORT_SYMBOL_GPL(thermal_class);
 
 static inline
 void print_bind_err_msg(struct thermal_zone_device *tz,
