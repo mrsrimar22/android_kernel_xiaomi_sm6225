@@ -431,7 +431,7 @@ struct mesh_path *mesh_path_add(struct ieee80211_sub_if_data *sdata,
 						       dst,
 						       mesh_rht_params);
 		else if (!ret)
-			hlist_add_head(&new_mpath->walk_list, &tbl->walk_head);
+			hlist_add_head_rcu(&new_mpath->walk_list, &tbl->walk_head);
 	} while (unlikely(ret == -EEXIST && !mpath));
 	spin_unlock_bh(&tbl->walk_lock);
 
