@@ -630,13 +630,36 @@ int power_supply_get_property(struct power_supply *psy,
 			    enum power_supply_property psp,
 			    union power_supply_propval *val)
 {
-	if (atomic_read(&psy->use_cnt) <= 0) {
-		if (!psy->initialized)
-			return -EAGAIN;
-		return -ENODEV;
+	int ret;
+
+	/*
+	 * Keep power_supply_unregister() from returning, and thus from letting
+	 * the driver's data be freed, while the callback runs. The ->removing
+	 * check has to happen under the lock: on its own, just like the use_cnt
+	 * check below, it only tells us the supply was still there when we
+	 * looked, not that it still is by the time the callback dereferences
+	 * its driver data.
+	 */
+	down_read(&psy->epc_sem);
+
+	if (psy->removing) {
+		ret = -ENODEV;
+		goto out;
 	}
 
-	return psy->desc->get_property(psy, psp, val);
+	if (atomic_read(&psy->use_cnt) <= 0) {
+		if (!psy->initialized)
+			ret = -EAGAIN;
+		else
+			ret = -ENODEV;
+		goto out;
+	}
+
+	ret = psy->desc->get_property(psy, psp, val);
+
+out:
+	up_read(&psy->epc_sem);
+	return ret;
 }
 EXPORT_SYMBOL_GPL(power_supply_get_property);
 
@@ -644,10 +667,26 @@ int power_supply_set_property(struct power_supply *psy,
 			    enum power_supply_property psp,
 			    const union power_supply_propval *val)
 {
-	if (atomic_read(&psy->use_cnt) <= 0 || !psy->desc->set_property)
-		return -ENODEV;
+	int ret;
 
-	return psy->desc->set_property(psy, psp, val);
+	/* Same reasoning as in power_supply_get_property() above. */
+	down_read(&psy->epc_sem);
+
+	if (psy->removing) {
+		ret = -ENODEV;
+		goto out;
+	}
+
+	if (atomic_read(&psy->use_cnt) <= 0 || !psy->desc->set_property) {
+		ret = -ENODEV;
+		goto out;
+	}
+
+	ret = psy->desc->set_property(psy, psp, val);
+
+out:
+	up_read(&psy->epc_sem);
+	return ret;
 }
 EXPORT_SYMBOL_GPL(power_supply_set_property);
 
