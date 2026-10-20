@@ -1062,14 +1062,14 @@ int _opp_add(struct device *dev, struct dev_pm_opp *new_opp,
 		}
 	}
 
-	list_add(&new_opp->node, head);
-	mutex_unlock(&opp_table->lock);
-
 	new_opp->opp_table = opp_table;
 	kref_init(&new_opp->kref);
 
 	/* Get a reference to the OPP table */
 	_get_opp_table_kref(opp_table);
+
+	list_add(&new_opp->node, head);
+	mutex_unlock(&opp_table->lock);
 
 	ret = opp_debug_create_one(new_opp, opp_table);
 	if (ret)
