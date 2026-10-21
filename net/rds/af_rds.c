@@ -759,8 +759,11 @@ out:
 	spin_unlock_bh(&rds_sock_lock);
 }
 
+static bool rds_initialized;
+
 static void rds_exit(void)
 {
+	rds_initialized = false;
 	sock_unregister(rds_family_ops.family);
 	proto_unregister(&rds_proto);
 	rds_conn_exit();
@@ -776,6 +779,16 @@ static void rds_exit(void)
 module_exit(rds_exit);
 
 u32 rds_gen_num;
+
+/* When RDS is built in, a failed rds_init() does not stop the rds_rdma
+ * and rds_tcp initcalls from running against a core that has already
+ * been torn down (rds_wq in particular).  Let them bail out early.
+ */
+bool rds_is_initialized(void)
+{
+	return rds_initialized;
+}
+EXPORT_SYMBOL_GPL(rds_is_initialized);
 
 static int rds_init(void)
 {
@@ -810,6 +823,7 @@ static int rds_init(void)
 	rds_info_register_func(RDS_INFO_SOCKETS, rds_sock_info);
 	rds_info_register_func(RDS_INFO_RECV_MESSAGES, rds_sock_inc_info);
 
+	rds_initialized = true;
 	goto out;
 
 out_proto:
