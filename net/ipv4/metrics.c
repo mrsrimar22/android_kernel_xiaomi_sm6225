@@ -52,6 +52,10 @@ int ip_metrics_convert(struct net *net, struct nlattr *fc_mx, int fc_mx_len,
 	if (ecn_ca)
 		metrics[RTAX_FEATURES - 1] |= DST_FEATURE_ECN_CA;
 
+	if ((metrics[RTAX_LOCK - 1] & (1 << RTAX_CWND)) &&
+	    !metrics[RTAX_CWND - 1])
+		return -EINVAL;
+
 	return 0;
 }
 EXPORT_SYMBOL_GPL(ip_metrics_convert);
