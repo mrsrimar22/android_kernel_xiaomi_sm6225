@@ -320,13 +320,6 @@ static inline int gred_change_table_def(struct Qdisc *sch, struct nlattr *dps)
 	table->def = sopt->def_DP;
 	table->red_flags = sopt->flags;
 
-	/*
-	 * Every entry point to GRED is synchronized with the above code
-	 * and the DP is checked against DPs, i.e. shadowed VQs can no
-	 * longer be found so we can unlock right here.
-	 */
-	sch_tree_unlock(sch);
-
 	if (sopt->grio) {
 		gred_enable_rio_mode(table);
 		gred_disable_wred_mode(table);
@@ -345,6 +338,14 @@ static inline int gred_change_table_def(struct Qdisc *sch, struct nlattr *dps)
 			table->tab[i] = NULL;
 		}
 	}
+
+	/*
+	 * Keep the lock until every field the datapath reads (the
+	 * RIO/WRED mode bits and the tab[] slots) has been updated:
+	 * gred_enqueue()/gred_dequeue() read them under the same lock,
+	 * so publishing them after the unlock races with the enqueue path.
+	 */
+	sch_tree_unlock(sch);
 
 	return 0;
 }
