@@ -382,12 +382,12 @@ static uint32_t *parse_csr_fw(struct drm_i915_private *dev_priv,
 	readcount += sizeof(struct intel_dmc_header);
 
 	/* Cache the dmc header info. */
-	if (dmc_header->mmio_count > ARRAY_SIZE(csr->mmioaddr)) {
+	if (!dmc_header->mmio_count ||
+	    dmc_header->mmio_count > ARRAY_SIZE(csr->mmioaddr)) {
 		DRM_ERROR("DMC firmware has wrong mmio count %u\n",
 			  dmc_header->mmio_count);
 		return NULL;
 	}
-	csr->mmio_count = dmc_header->mmio_count;
 	for (i = 0; i < dmc_header->mmio_count; i++) {
 		if (dmc_header->mmioaddr[i] < CSR_MMIO_START_RANGE ||
 		    dmc_header->mmioaddr[i] > CSR_MMIO_END_RANGE) {
@@ -400,7 +400,16 @@ static uint32_t *parse_csr_fw(struct drm_i915_private *dev_priv,
 	}
 
 	/* fw_size is in dwords, so multiplied by 4 to convert into bytes. */
-	nbytes = dmc_header->fw_size * 4;
+	if (check_mul_overflow(dmc_header->fw_size, 4u, &nbytes)) {
+		DRM_ERROR("DMC fw_size too large (%u dwords)\n",
+			  dmc_header->fw_size);
+		return NULL;
+	}
+
+	if (!nbytes) {
+		DRM_ERROR("DMC firmware has empty payload\n");
+		return NULL;
+	}
 	fsize += nbytes;
 	if (fsize > fw->size)
 		goto error_truncated;
@@ -409,13 +418,15 @@ static uint32_t *parse_csr_fw(struct drm_i915_private *dev_priv,
 		DRM_ERROR("DMC firmware too big (%u bytes)\n", nbytes);
 		return NULL;
 	}
-	csr->dmc_fw_size = dmc_header->fw_size;
 
 	dmc_payload = kmalloc(nbytes, GFP_KERNEL);
 	if (!dmc_payload) {
 		DRM_ERROR("Memory allocation failed for dmc payload\n");
 		return NULL;
 	}
+
+	csr->mmio_count = dmc_header->mmio_count;
+	csr->dmc_fw_size = dmc_header->fw_size;
 
 	return memcpy(dmc_payload, &fw->data[readcount], nbytes);
 
