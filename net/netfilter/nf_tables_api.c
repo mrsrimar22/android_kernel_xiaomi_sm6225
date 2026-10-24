@@ -6031,6 +6031,12 @@ err5:
 	for (k = i - 1; k >= 0; k--)
 		nf_unregister_net_hook(net, &flowtable->ops[k]);
 
+	/* Hooks are unregistered above, but packets may still be walking
+	 * the hook (priv points to &flowtable->data): wait for an rcu
+	 * grace period before releasing the flowtable.
+	 */
+	synchronize_rcu();
+
 	kfree(flowtable->ops);
 err4:
 	flowtable->data.type->free(&flowtable->data);
