@@ -2453,7 +2453,7 @@ xfs_btree_lshift(
 		if (error)
 			goto error0;
 		i = xfs_btree_firstrec(tcur, level);
-		XFS_WANT_CORRUPTED_GOTO(tcur->bc_mp, i == 1, error0);
+		XFS_WANT_CORRUPTED_GOTO(tcur->bc_mp, i == 1, error1);
 
 		error = xfs_btree_decrement(tcur, level, &i);
 		if (error)
@@ -2620,7 +2620,7 @@ xfs_btree_rshift(
 	if (error)
 		goto error0;
 	i = xfs_btree_lastrec(tcur, level);
-	XFS_WANT_CORRUPTED_GOTO(tcur->bc_mp, i == 1, error0);
+	XFS_WANT_CORRUPTED_GOTO(tcur->bc_mp, i == 1, error1);
 
 	error = xfs_btree_increment(tcur, level, &i);
 	if (error)
