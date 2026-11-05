@@ -456,9 +456,13 @@ static int ovl_install_temp(struct ovl_copy_up_ctx *c, struct dentry *temp,
 	if (IS_ERR(upper))
 		return PTR_ERR(upper);
 
+	/* Copy up must never replace an existing name (whiteout or re-created
+	 * object); the O_TMPFILE link case fails with -EEXIST on its own.
+	 */
+	err = -EEXIST;
 	if (c->tmpfile)
 		err = ovl_do_link(temp, udir, upper);
-	else
+	else if (d_is_negative(upper))
 		err = ovl_do_rename(d_inode(c->workdir), temp, udir, upper, 0);
 
 	if (!err)
