@@ -2346,25 +2346,20 @@ EXPORT_SYMBOL_GPL(irq_get_irqchip_state);
  *	This function should be called with preemption disabled if the
  *	interrupt controller has per-cpu registers.
  */
-int irq_set_irqchip_state(unsigned int irq, enum irqchip_irq_state which,
-			  bool val)
+int __irq_set_irqchip_state(struct irq_desc *desc, enum irqchip_irq_state which, bool val)
 {
-	struct irq_desc *desc;
-	struct irq_data *data;
+	struct irq_data *data = irq_desc_get_irq_data(desc);
 	struct irq_chip *chip;
-	unsigned long flags;
-	int err = -EINVAL;
-
-	desc = irq_get_desc_buslock(irq, &flags, 0);
-	if (!desc)
-		return err;
-
-	data = irq_desc_get_irq_data(desc);
 
 	do {
 		chip = irq_data_get_irq_chip(data);
+
+		if (WARN_ON_ONCE(!chip))
+			return -ENODEV;
+
 		if (chip->irq_set_irqchip_state)
 			break;
+
 #ifdef CONFIG_IRQ_DOMAIN_HIERARCHY
 		data = data->parent_data;
 #else
@@ -2373,7 +2368,34 @@ int irq_set_irqchip_state(unsigned int irq, enum irqchip_irq_state which,
 	} while (data);
 
 	if (data)
-		err = chip->irq_set_irqchip_state(data, which, val);
+		return chip->irq_set_irqchip_state(data, which, val);
+	return -EINVAL;
+}
+
+/**
+ *	irq_set_irqchip_state - set the state of a forwarded interrupt.
+ *	@irq: Interrupt line that is forwarded to a VM
+ *	@which: State to be restored (one of IRQCHIP_STATE_*)
+ *	@val: Value corresponding to @which
+ *
+ *	This call sets the internal irqchip state of an interrupt,
+ *	depending on the value of @which.
+ *
+ *	This function should be called with preemption disabled if the
+ *	interrupt controller has per-cpu registers.
+ */
+int irq_set_irqchip_state(unsigned int irq, enum irqchip_irq_state which,
+			  bool val)
+{
+	struct irq_desc *desc;
+	unsigned long flags;
+	int err;
+
+	desc = irq_get_desc_buslock(irq, &flags, 0);
+	if (!desc)
+		return -EINVAL;
+
+	err = __irq_set_irqchip_state(desc, which, val);
 
 	irq_put_desc_busunlock(desc, flags);
 	return err;
