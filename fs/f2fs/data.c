@@ -1539,7 +1539,6 @@ static int f2fs_mpage_readpages(struct address_space *mapping,
 got_it:
 		if ((map.m_flags & F2FS_MAP_MAPPED)) {
 			block_nr = map.m_pblk + block_in_file - map.m_lblk;
-			SetPageMappedToDisk(page);
 
 			if (!PageUptodate(page) && !cleancache_get_page(page)) {
 				SetPageUptodate(page);
