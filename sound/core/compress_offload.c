@@ -560,8 +560,11 @@ snd_compr_set_params(struct snd_compr_stream *stream, unsigned long arg)
 		}
 
 		retval = stream->ops->set_params(stream, params);
-		if (retval)
+		if (retval) {
+			kfree(stream->runtime->buffer);
+			stream->runtime->buffer = NULL;
 			goto out;
+		}
 
 		stream->metadata_set = false;
 		stream->next_track = false;
