@@ -624,7 +624,11 @@ static void nvmet_execute_set_features(struct nvmet_req *req)
 		break;
 	case NVME_FEAT_KATO:
 		val32 = le32_to_cpu(req->cmd->common.cdw10[1]);
-		req->sq->ctrl->kato = DIV_ROUND_UP(val32, 1000);
+		if (val32 > NVMET_MAX_KATO * MSEC_PER_SEC) {
+			status = NVME_SC_KA_TIMEOUT_INVALID | NVME_SC_DNR;
+			break;
+		}
+		req->sq->ctrl->kato = DIV_ROUND_UP_ULL(val32, MSEC_PER_SEC);
 		nvmet_set_result(req, req->sq->ctrl->kato);
 		break;
 	case NVME_FEAT_ASYNC_EVENT:
