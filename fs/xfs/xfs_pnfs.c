@@ -176,6 +176,18 @@ xfs_fs_map_blocks(
 			 * present even after a server crash.
 			 */
 			flags |= XFS_PREALLOC_SET | XFS_PREALLOC_SYNC;
+		} else if (!(ip->i_d.di_flags & XFS_DIFLAG_PREALLOC) &&
+		    imap.br_startoff + imap.br_blockcount >
+		    XFS_B_TO_FSB(mp, XFS_ISIZE(ip))) {
+			/*
+			 * Blocks past EOF that were allocated for buffered
+			 * writes, such as speculative preallocation, can be
+			 * freed by xfs_free_eofblocks() without breaking the
+			 * layout unless the inode is marked as preallocated.
+			 * Mark it before handing them out for writing, as for
+			 * blocks allocated above.
+			 */
+			flags |= XFS_PREALLOC_SET;
 		}
 
 		error = xfs_update_prealloc_flags(ip, flags);
