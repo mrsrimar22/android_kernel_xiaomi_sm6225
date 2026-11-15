@@ -134,7 +134,7 @@ bool freeze_task(struct task_struct *p)
 		return false;
 
 	spin_lock_irqsave(&freezer_lock, flags);
-	if (!freezing(p) || frozen(p)) {
+	if (frozen(p) || !freezing(p)) {
 		spin_unlock_irqrestore(&freezer_lock, flags);
 		return false;
 	}
