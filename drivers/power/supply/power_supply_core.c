@@ -165,6 +165,7 @@ static int __power_supply_populate_supplied_from(struct device *dev,
 	struct power_supply *psy = data;
 	struct power_supply *epsy = dev_get_drvdata(dev);
 	struct device_node *np;
+	const char *name;
 	int i = 0;
 
 	do {
@@ -173,9 +174,15 @@ static int __power_supply_populate_supplied_from(struct device *dev,
 			break;
 
 		if (np == epsy->of_node) {
+			name = devm_kstrdup(&psy->dev, epsy->desc->name,
+					    GFP_KERNEL);
+			if (!name) {
+				of_node_put(np);
+				return -ENOMEM;
+			}
 			dev_info(&psy->dev, "%s: Found supply : %s\n",
 				psy->desc->name, epsy->desc->name);
-			psy->supplied_from[i-1] = (char *)epsy->desc->name;
+			psy->supplied_from[i - 1] = name;
 			psy->num_supplies++;
 			of_node_put(np);
 			break;
@@ -292,7 +299,7 @@ static int power_supply_check_supplies(struct power_supply *psy)
 		return -ENOMEM;
 
 	ret = device_property_read_string_array(psy->dev.parent,
-		"supplied-from", (const char **)psy->supplied_from, nval);
+		"supplied-from", psy->supplied_from, nval);
 	if (ret < 0)
 		return ret;
 
