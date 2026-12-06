@@ -5328,6 +5328,7 @@ static int dsi_display_init(struct dsi_display *display)
 		goto error_comp_add;
 	}
 
+	display->comp_added = true;
 	DSI_DEBUG("component add success: %s\n", display->name);
 	return 0;
 
@@ -5471,6 +5472,11 @@ int dsi_display_dev_remove(struct platform_device *pdev)
 	if (!display || !display->panel_node) {
 		DSI_ERR("invalid display\n");
 		return -EINVAL;
+	}
+
+	if (display->comp_added) {
+		component_del(&pdev->dev, &dsi_display_comp_ops);
+		display->comp_added = false;
 	}
 
 	/* decrement ref count */
