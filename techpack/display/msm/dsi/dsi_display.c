@@ -548,9 +548,9 @@ error:
 
 static bool dsi_display_validate_reg_read(struct dsi_panel *panel)
 {
-	int i, j = 0;
-	int len = 0, *lenp;
-	int group = 0, count = 0;
+	u32 i, j;
+	u32 len = 0, *lenp;
+	u32 group = 0, count = 0;
 	struct drm_panel_esd_config *config;
 
 	if (!panel)
@@ -563,9 +563,6 @@ static bool dsi_display_validate_reg_read(struct dsi_panel *panel)
 
 	for (i = 0; i < count; i++)
 		len += lenp[i];
-
-	for (i = 0; i < len; i++)
-		j += len;
 
 	for (j = 0; j < config->groups; ++j) {
 		for (i = 0; i < len; ++i) {
