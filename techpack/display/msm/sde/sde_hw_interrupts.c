@@ -681,7 +681,7 @@ static int sde_hw_intr_enable_irq_nolock(struct sde_hw_intr *intr, int irq_idx)
 
 	irq = &intr->sde_irq_map[irq_idx];
 	reg_idx = irq->reg_idx;
-	if (reg_idx < 0 || reg_idx > intr->sde_irq_size) {
+	if (reg_idx < 0 || reg_idx >= intr->sde_irq_size) {
 		pr_err("invalid irq reg:%d irq:%d\n", reg_idx, irq_idx);
 		return -EINVAL;
 	}
@@ -730,7 +730,7 @@ static int sde_hw_intr_disable_irq_nolock(struct sde_hw_intr *intr, int irq_idx)
 
 	irq = &intr->sde_irq_map[irq_idx];
 	reg_idx = irq->reg_idx;
-	if (reg_idx < 0 || reg_idx > intr->sde_irq_size) {
+	if (reg_idx < 0 || reg_idx >= intr->sde_irq_size) {
 		pr_err("invalid irq reg:%d irq:%d\n", reg_idx, irq_idx);
 		return -EINVAL;
 	}
@@ -866,7 +866,7 @@ static void sde_hw_intr_clear_intr_status_force_mask(struct sde_hw_intr *intr,
 	}
 
 	reg_idx = intr->sde_irq_map[irq_idx].reg_idx;
-	if (reg_idx < 0 || reg_idx > intr->sde_irq_size) {
+	if (reg_idx < 0 || reg_idx >= intr->sde_irq_size) {
 		pr_err("invalid irq reg:%d irq:%d\n", reg_idx, irq_idx);
 		return;
 	}
@@ -892,7 +892,7 @@ static void sde_hw_intr_clear_intr_status_nolock(struct sde_hw_intr *intr,
 	}
 
 	reg_idx = intr->sde_irq_map[irq_idx].reg_idx;
-	if (reg_idx < 0 || reg_idx > intr->sde_irq_size) {
+	if (reg_idx < 0 || reg_idx >= intr->sde_irq_size) {
 		pr_err("invalid irq reg:%d irq:%d\n", reg_idx, irq_idx);
 		return;
 	}
@@ -932,7 +932,7 @@ static u32 sde_hw_intr_get_intr_status_nolock(struct sde_hw_intr *intr,
 	}
 
 	reg_idx = intr->sde_irq_map[irq_idx].reg_idx;
-	if (reg_idx < 0 || reg_idx > intr->sde_irq_size) {
+	if (reg_idx < 0 || reg_idx >= intr->sde_irq_size) {
 		pr_err("invalid irq reg:%d irq:%d\n", reg_idx, irq_idx);
 		return 0;
 	}
@@ -966,7 +966,7 @@ static u32 sde_hw_intr_get_interrupt_status(struct sde_hw_intr *intr,
 	}
 
 	reg_idx = intr->sde_irq_map[irq_idx].reg_idx;
-	if (reg_idx < 0 || reg_idx > intr->sde_irq_size) {
+	if (reg_idx < 0 || reg_idx >= intr->sde_irq_size) {
 		pr_err("invalid irq reg:%d irq:%d\n", reg_idx, irq_idx);
 		return 0;
 	}
@@ -1004,7 +1004,7 @@ static u32 sde_hw_intr_get_intr_status_nomask(struct sde_hw_intr *intr,
 	}
 
 	reg_idx = intr->sde_irq_map[irq_idx].reg_idx;
-	if (reg_idx < 0 || reg_idx > intr->sde_irq_size) {
+	if (reg_idx < 0 || reg_idx >= intr->sde_irq_size) {
 		pr_err("invalid irq reg:%d irq:%d\n", reg_idx, irq_idx);
 		return 0;
 	}
