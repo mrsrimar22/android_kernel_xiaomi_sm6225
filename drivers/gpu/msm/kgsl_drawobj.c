@@ -31,11 +31,10 @@
 #include "kgsl_trace.h"
 
 /*
- * Define an kmem cache for the memobj & sparseobj structures since we
- * allocate and free them so frequently
+ * Define a kmem cache for the memobj structure since we
+ * allocate and free it so frequently
  */
 static struct kmem_cache *memobjs_cache;
-static struct kmem_cache *sparseobjs_cache;
 
 static void syncobj_destroy_object(struct kgsl_drawobj *drawobj)
 {
@@ -279,7 +278,7 @@ static void drawobj_destroy_sparse(struct kgsl_drawobj *drawobj)
 	/* Free the sparse mem here */
 	list_for_each_entry_safe(mem, tmpmem, list, node) {
 		list_del_init(&mem->node);
-		kmem_cache_free(sparseobjs_cache, mem);
+		kfree(mem);
 	}
 }
 
@@ -1224,7 +1223,7 @@ static int kgsl_drawobj_add_sparseobject(struct list_head *head,
 {
 	struct kgsl_sparseobj_node *mem;
 
-	mem = kmem_cache_alloc(sparseobjs_cache, GFP_KERNEL);
+	mem = kmalloc(sizeof(*mem), GFP_KERNEL);
 	if (mem == NULL)
 		return -ENOMEM;
 
@@ -1445,15 +1444,13 @@ int kgsl_drawobj_sync_add_synclist(struct kgsl_device *device,
 void kgsl_drawobjs_cache_exit(void)
 {
 	kmem_cache_destroy(memobjs_cache);
-	kmem_cache_destroy(sparseobjs_cache);
 }
 
 int kgsl_drawobjs_cache_init(void)
 {
 	memobjs_cache = KMEM_CACHE(kgsl_memobj_node, 0);
-	sparseobjs_cache = KMEM_CACHE(kgsl_sparseobj_node, 0);
 
-	if (!memobjs_cache || !sparseobjs_cache)
+	if (!memobjs_cache)
 		return -ENOMEM;
 
 	return 0;
