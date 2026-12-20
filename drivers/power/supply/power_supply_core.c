@@ -431,14 +431,28 @@ EXPORT_SYMBOL_GPL(power_supply_get_property_from_supplier);
 
 int power_supply_set_battery_charged(struct power_supply *psy)
 {
-	if (atomic_read(&psy->use_cnt) >= 0 &&
-			psy->desc->type == POWER_SUPPLY_TYPE_BATTERY &&
-			psy->desc->set_charged) {
-		psy->desc->set_charged(psy);
-		return 0;
+	int ret = -EINVAL;
+
+	if (!psy || !psy->desc)
+		return -ENODEV;
+
+	down_read(&psy->epc_sem);
+
+	if (psy->removing) {
+		ret = -ENODEV;
+		goto out;
 	}
 
-	return -EINVAL;
+	if (atomic_read(&psy->use_cnt) > 0 &&
+	    psy->desc->type == POWER_SUPPLY_TYPE_BATTERY &&
+	    psy->desc->set_charged) {
+		psy->desc->set_charged(psy);
+		ret = 0;
+	}
+
+out:
+	up_read(&psy->epc_sem);
+	return ret;
 }
 EXPORT_SYMBOL_GPL(power_supply_set_battery_charged);
 
