@@ -1095,6 +1095,7 @@ __power_supply_register(struct device *parent,
 create_triggers_failed:
 	psy_unregister_thermal(psy);
 register_thermal_failed:
+	device_init_wakeup(dev, false);
 wakeup_init_failed:
 	device_del(dev);
 device_add_failed:
