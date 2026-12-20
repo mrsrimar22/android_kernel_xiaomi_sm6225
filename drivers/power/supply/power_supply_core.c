@@ -39,21 +39,26 @@ static bool __power_supply_is_supplied_by(struct power_supply *supplier,
 {
 	int i;
 
+	if (!supplier || !supply || supplier->removing || supply->removing)
+		return false;
+
 	if (!supply->supplied_from && !supplier->supplied_to)
 		return false;
 
 	/* Support both supplied_to and supplied_from modes */
 	if (supply->supplied_from) {
-		if (!supplier->desc->name)
+		if (!supplier->desc || !supplier->desc->name)
 			return false;
 		for (i = 0; i < supply->num_supplies; i++)
-			if (!strcmp(supplier->desc->name, supply->supplied_from[i]))
+			if (supply->supplied_from[i] &&
+			    !strcmp(supplier->desc->name, supply->supplied_from[i]))
 				return true;
 	} else {
-		if (!supply->desc->name)
+		if (!supply->desc || !supply->desc->name)
 			return false;
 		for (i = 0; i < supplier->num_supplicants; i++)
-			if (!strcmp(supplier->supplied_to[i], supply->desc->name))
+			if (supplier->supplied_to[i] &&
+			    !strcmp(supplier->supplied_to[i], supply->desc->name))
 				return true;
 	}
 
@@ -64,6 +69,9 @@ static int __power_supply_changed_work(struct device *dev, void *data)
 {
 	struct power_supply *psy = data;
 	struct power_supply *pst = dev_get_drvdata(dev);
+
+	if (!pst || !pst->desc || pst->removing)
+		return 0;
 
 	if (__power_supply_is_supplied_by(psy, pst))
 		power_supply_external_power_changed(pst);
@@ -168,6 +176,9 @@ static int __power_supply_populate_supplied_from(struct device *dev,
 	const char *name;
 	int i = 0;
 
+	if (!epsy || !epsy->desc || !epsy->desc->name || epsy->removing)
+		return 0;
+
 	do {
 		np = of_parse_phandle(psy->of_node, "power-supplies", i++);
 		if (!np)
@@ -210,6 +221,9 @@ static int  __power_supply_find_supply_from_node(struct device *dev,
 {
 	struct device_node *np = data;
 	struct power_supply *epsy = dev_get_drvdata(dev);
+
+	if (!epsy || !epsy->desc || epsy->removing)
+		return 0;
 
 	/* returning non-zero breaks out of class_for_each_device loop */
 	if (epsy->of_node == np)
@@ -320,6 +334,9 @@ static int __power_supply_am_i_supplied(struct device *dev, void *_data)
 	struct power_supply *epsy = dev_get_drvdata(dev);
 	struct psy_am_i_supplied_data *data = _data;
 
+	if (!epsy || !epsy->desc || epsy->removing)
+		return 0;
+
 	if (__power_supply_is_supplied_by(epsy, data->psy)) {
 		data->count++;
 		if (!epsy->desc->get_property(epsy, POWER_SUPPLY_PROP_ONLINE,
@@ -352,6 +369,9 @@ static int __power_supply_is_system_supplied(struct device *dev, void *data)
 	union power_supply_propval ret = {0,};
 	struct power_supply *psy = dev_get_drvdata(dev);
 	unsigned int *count = data;
+
+	if (!psy || !psy->desc || psy->removing)
+		return 0;
 
 	if (!psy->desc->get_property(psy, POWER_SUPPLY_PROP_SCOPE, &ret))
 		if (ret.intval == POWER_SUPPLY_SCOPE_DEVICE)
@@ -395,6 +415,9 @@ static int __power_supply_get_supplier_property(struct device *dev, void *_data)
 {
 	struct power_supply *epsy = dev_get_drvdata(dev);
 	struct psy_get_supplier_prop_data *data = _data;
+
+	if (!epsy || !epsy->desc || epsy->removing)
+		return 0;
 
 	if (__power_supply_is_supplied_by(epsy, data->psy))
 		if (!epsy->desc->get_property(epsy, data->psp, data->val))
