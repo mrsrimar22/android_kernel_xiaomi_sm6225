@@ -876,14 +876,12 @@ static int ps_set_cur_charge_cntl_limit(struct thermal_cooling_device *tcd,
 {
 	struct power_supply *psy;
 	union power_supply_propval val;
-	int ret;
 
 	psy = tcd->devdata;
 	val.intval = state;
-	ret = psy->desc->set_property(psy,
-		POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT, &val);
 
-	return ret;
+	return power_supply_set_property(psy,
+		POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT, &val);
 }
 
 static const struct thermal_cooling_device_ops psy_tcd_ops = {
