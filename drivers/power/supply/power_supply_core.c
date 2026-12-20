@@ -88,6 +88,13 @@ static void power_supply_changed_work(struct work_struct *work)
 	dev_dbg(&psy->dev, "%s\n", __func__);
 
 	spin_lock_irqsave(&psy->changed_lock, flags);
+	if (unlikely(psy->removing)) {
+		psy->changed = false;
+		pm_relax(&psy->dev);
+		spin_unlock_irqrestore(&psy->changed_lock, flags);
+		return;
+	}
+
 	/*
 	 * Check 'changed' here to avoid issues due to race between
 	 * power_supply_changed() and this routine. In worst case
@@ -124,10 +131,12 @@ void power_supply_changed(struct power_supply *psy)
 	dev_dbg(&psy->dev, "%s\n", __func__);
 
 	spin_lock_irqsave(&psy->changed_lock, flags);
-	psy->changed = true;
-	pm_stay_awake(&psy->dev);
+	if (likely(!psy->removing)) {
+		psy->changed = true;
+		pm_stay_awake(&psy->dev);
+		schedule_work(&psy->changed_work);
+	}
 	spin_unlock_irqrestore(&psy->changed_lock, flags);
-	schedule_work(&psy->changed_work);
 }
 EXPORT_SYMBOL_GPL(power_supply_changed);
 
@@ -157,9 +166,13 @@ static void power_supply_deferred_register_work(struct work_struct *work)
 		}
 	}
 
+	if (psy->removing)
+		goto unlock;
+
 	psy_register_cooler(psy->dev.parent, psy);
 	power_supply_changed(psy);
 
+unlock:
 	if (psy->dev.parent)
 		mutex_unlock(&psy->dev.parent->mutex);
 }
@@ -1224,17 +1237,22 @@ EXPORT_SYMBOL_GPL(devm_power_supply_register_no_ws);
  */
 void power_supply_unregister(struct power_supply *psy)
 {
+	unsigned long flags;
+
 	WARN_ON(atomic_dec_return(&psy->use_cnt));
 
 	/*
-	 * Publish ->removing so that no new ->external_power_changed() call can
-	 * start, and wait via semaphore for one that is already running: it may
-	 * be a supplier's changed_work, which cancel_work_sync() below does not
+	 * Publish ->removing under changed_lock so power_supply_changed()
+	 * cannot queue changed_work after cancel_work_sync() below, and wait
+	 * via epc_sem for a callback that is already running: it may be a
+	 * supplier's changed_work, which cancel_work_sync() below does not
 	 * cover, and it may still dereference driver data that the caller is
 	 * about to free.
 	 */
 	down_write(&psy->epc_sem);
+	spin_lock_irqsave(&psy->changed_lock, flags);
 	psy->removing = true;
+	spin_unlock_irqrestore(&psy->changed_lock, flags);
 	up_write(&psy->epc_sem);
 
 	cancel_work_sync(&psy->changed_work);
