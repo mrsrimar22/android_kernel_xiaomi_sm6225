@@ -141,6 +141,9 @@ static ssize_t power_supply_show_property(struct device *dev,
 	enum power_supply_property psp = attr - power_supply_attrs;
 	union power_supply_propval value;
 
+	if (!psy || !psy->desc || psy->removing)
+		return -ENODEV;
+
 	if (psp == POWER_SUPPLY_PROP_TYPE) {
 		value.intval = psy->desc->type;
 	} else {
@@ -232,6 +235,9 @@ static ssize_t power_supply_store_property(struct device *dev,
 	struct power_supply *psy = dev_get_drvdata(dev);
 	enum power_supply_property psp = attr - power_supply_attrs;
 	union power_supply_propval value;
+
+	if (!psy || !psy->desc || psy->removing)
+		return -ENODEV;
 
 	switch (psp) {
 	case POWER_SUPPLY_PROP_STATUS:
