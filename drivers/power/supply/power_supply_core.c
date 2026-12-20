@@ -461,6 +461,9 @@ static int power_supply_match_device_by_name(struct device *dev, const void *dat
 	const char *name = data;
 	struct power_supply *psy = dev_get_drvdata(dev);
 
+	if (!psy || !psy->desc || !psy->desc->name || psy->removing)
+		return 0;
+
 	return strcmp(psy->desc->name, name) == 0;
 }
 
@@ -478,14 +481,23 @@ static int power_supply_match_device_by_name(struct device *dev, const void *dat
 struct power_supply *power_supply_get_by_name(const char *name)
 {
 	struct power_supply *psy = NULL;
-	struct device *dev = class_find_device(power_supply_class, NULL, name,
-					power_supply_match_device_by_name);
+	struct device *dev;
 
-	if (dev) {
-		psy = dev_get_drvdata(dev);
-		atomic_inc(&psy->use_cnt);
+	if (!name)
+		return NULL;
+
+	dev = class_find_device(power_supply_class, NULL, name,
+				power_supply_match_device_by_name);
+	if (!dev)
+		return NULL;
+
+	psy = dev_get_drvdata(dev);
+	if (!psy || !psy->desc || psy->removing) {
+		put_device(dev);
+		return NULL;
 	}
 
+	atomic_inc(&psy->use_cnt);
 	return psy;
 }
 EXPORT_SYMBOL_GPL(power_supply_get_by_name);
@@ -507,6 +519,11 @@ EXPORT_SYMBOL_GPL(power_supply_put);
 #ifdef CONFIG_OF
 static int power_supply_match_device_node(struct device *dev, const void *data)
 {
+	struct power_supply *psy = dev_get_drvdata(dev);
+
+	if (!psy || !psy->desc || psy->removing)
+		return 0;
+
 	return dev->parent && dev->parent->of_node == data;
 }
 
@@ -540,6 +557,10 @@ struct power_supply *power_supply_get_by_phandle(struct device_node *np,
 
 	if (dev) {
 		psy = dev_get_drvdata(dev);
+		if (!psy || !psy->desc || psy->removing) {
+			put_device(dev);
+			return NULL;
+		}
 		atomic_inc(&psy->use_cnt);
 	}
 
