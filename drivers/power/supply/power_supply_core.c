@@ -700,11 +700,26 @@ EXPORT_SYMBOL_GPL(power_supply_set_property);
 int power_supply_property_is_writeable(struct power_supply *psy,
 					enum power_supply_property psp)
 {
-	if (atomic_read(&psy->use_cnt) <= 0 ||
-			!psy->desc->property_is_writeable)
-		return -ENODEV;
+	int ret;
 
-	return psy->desc->property_is_writeable(psy, psp);
+	down_read(&psy->epc_sem);
+
+	if (psy->removing) {
+		ret = -ENODEV;
+		goto out;
+	}
+
+	if (atomic_read(&psy->use_cnt) <= 0 ||
+			!psy->desc->property_is_writeable) {
+		ret = -ENODEV;
+		goto out;
+	}
+
+	ret = psy->desc->property_is_writeable(psy, psp);
+
+out:
+	up_read(&psy->epc_sem);
+	return ret;
 }
 EXPORT_SYMBOL_GPL(power_supply_property_is_writeable);
 
