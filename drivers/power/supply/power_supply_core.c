@@ -339,8 +339,8 @@ static int __power_supply_am_i_supplied(struct device *dev, void *_data)
 
 	if (__power_supply_is_supplied_by(epsy, data->psy)) {
 		data->count++;
-		if (!epsy->desc->get_property(epsy, POWER_SUPPLY_PROP_ONLINE,
-					&ret))
+		if (!power_supply_get_property(epsy,
+					       POWER_SUPPLY_PROP_ONLINE, &ret))
 			return ret.intval;
 	}
 
@@ -373,14 +373,14 @@ static int __power_supply_is_system_supplied(struct device *dev, void *data)
 	if (!psy || !psy->desc || psy->removing)
 		return 0;
 
-	if (!psy->desc->get_property(psy, POWER_SUPPLY_PROP_SCOPE, &ret))
+	if (!power_supply_get_property(psy, POWER_SUPPLY_PROP_SCOPE, &ret))
 		if (ret.intval == POWER_SUPPLY_SCOPE_DEVICE)
 			return 0;
 
 	(*count)++;
 	if (psy->desc->type != POWER_SUPPLY_TYPE_BATTERY)
-		if (!psy->desc->get_property(psy, POWER_SUPPLY_PROP_ONLINE,
-					&ret))
+		if (!power_supply_get_property(psy, POWER_SUPPLY_PROP_ONLINE,
+					       &ret))
 			return ret.intval;
 
 	return 0;
@@ -420,7 +420,7 @@ static int __power_supply_get_supplier_property(struct device *dev, void *_data)
 		return 0;
 
 	if (__power_supply_is_supplied_by(epsy, data->psy))
-		if (!epsy->desc->get_property(epsy, data->psp, data->val))
+		if (!power_supply_get_property(epsy, data->psp, data->val))
 			return 1; /* Success */
 
 	return 0; /* Continue iterating */
