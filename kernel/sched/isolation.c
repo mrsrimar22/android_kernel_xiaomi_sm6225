@@ -72,6 +72,7 @@ void __init housekeeping_init(void)
 static int __init housekeeping_setup(char *str, enum hk_flags flags)
 {
 	cpumask_var_t non_housekeeping_mask;
+	unsigned int first_cpu;
 	int err;
 
 	alloc_bootmem_cpumask_var(&non_housekeeping_mask);
@@ -86,8 +87,16 @@ static int __init housekeeping_setup(char *str, enum hk_flags flags)
 		alloc_bootmem_cpumask_var(&housekeeping_mask);
 		cpumask_andnot(housekeeping_mask,
 			       cpu_possible_mask, non_housekeeping_mask);
-		if (cpumask_empty(housekeeping_mask))
-			cpumask_set_cpu(smp_processor_id(), housekeeping_mask);
+		first_cpu = cpumask_first_and(cpu_present_mask,
+					      housekeeping_mask);
+		if (first_cpu >= nr_cpu_ids || first_cpu >= setup_max_cpus) {
+			pr_warn("Housekeeping: must include one present CPU, using boot CPU:%d\n",
+				smp_processor_id());
+			__cpumask_set_cpu(smp_processor_id(),
+					  housekeeping_mask);
+			__cpumask_clear_cpu(smp_processor_id(),
+					    non_housekeeping_mask);
+		}
 	} else {
 		cpumask_var_t tmp;
 
@@ -100,6 +109,13 @@ static int __init housekeeping_setup(char *str, enum hk_flags flags)
 			return 0;
 		}
 		free_bootmem_cpumask_var(tmp);
+	}
+
+	if (cpumask_empty(non_housekeeping_mask)) {
+		if (!housekeeping_flags)
+			free_bootmem_cpumask_var(housekeeping_mask);
+		free_bootmem_cpumask_var(non_housekeeping_mask);
+		return 0;
 	}
 
 	if ((flags & HK_FLAG_TICK) && !(housekeeping_flags & HK_FLAG_TICK)) {
