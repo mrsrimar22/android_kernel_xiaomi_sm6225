@@ -48,6 +48,13 @@ bool housekeeping_test_cpu(int cpu, enum hk_flags flags)
 }
 EXPORT_SYMBOL_GPL(housekeeping_test_cpu);
 
+bool housekeeping_enabled(enum hk_flags flags)
+{
+	return static_branch_unlikely(&housekeeping_overriden) &&
+	       (housekeeping_flags & flags);
+}
+EXPORT_SYMBOL_GPL(housekeeping_enabled);
+
 void __init housekeeping_init(void)
 {
 	if (!housekeeping_flags)
