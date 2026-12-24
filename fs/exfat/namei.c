@@ -3,10 +3,7 @@
  * Copyright (C) 2012-2013 Samsung Electronics Co., Ltd.
  */
 
-#include <linux/version.h>
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 16, 0)
 #include <linux/iversion.h>
-#endif
 #include <linux/namei.h>
 #include <linux/slab.h>
 #include <linux/buffer_head.h>
@@ -62,13 +59,8 @@ static int exfat_d_revalidate(struct dentry *dentry, unsigned int flags)
 		return 0;
 
 	spin_lock(&dentry->d_lock);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 16, 0)
 	ret = inode_eq_iversion(d_inode(dentry->d_parent),
 			exfat_d_version(dentry));
-#else
-	if (dentry->d_parent->d_inode->i_version != exfat_d_version(dentry))
-		ret = 0;
-#endif
 	spin_unlock(&dentry->d_lock);
 	return ret;
 }
@@ -96,11 +88,7 @@ static int exfat_d_hash(const struct dentry *dentry, struct qstr *qstr)
 	const unsigned char *name = qstr->name;
 	unsigned int len = exfat_striptail_len(qstr->len, qstr->name,
 			EXFAT_SB(sb)->options.keep_last_dots);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 8, 0)
 	unsigned long hash = init_name_hash(dentry);
-#else
-	unsigned long hash = init_name_hash();
-#endif
 	int i, charlen;
 	wchar_t c;
 
@@ -115,13 +103,8 @@ static int exfat_d_hash(const struct dentry *dentry, struct qstr *qstr)
 	return 0;
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 8, 0)
 static int exfat_d_cmp(const struct dentry *dentry, unsigned int len,
 		const char *str, const struct qstr *name)
-#else
-static int exfat_d_cmp(const struct dentry *parent, const struct dentry *dentry,
-		unsigned int len, const char *str, const struct qstr *name)
-#endif
 {
 	struct super_block *sb = dentry->d_sb;
 	struct nls_table *t = EXFAT_SB(sb)->nls_io;
@@ -161,11 +144,7 @@ static int exfat_utf8_d_hash(const struct dentry *dentry, struct qstr *qstr)
 	const unsigned char *name = qstr->name;
 	unsigned int len = exfat_striptail_len(qstr->len, qstr->name,
 			EXFAT_SB(sb)->options.keep_last_dots);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 8, 0)
 	unsigned long hash = init_name_hash(dentry);
-#else
-	unsigned long hash = init_name_hash();
-#endif
 	int i, charlen;
 	unicode_t u;
 
@@ -185,14 +164,8 @@ static int exfat_utf8_d_hash(const struct dentry *dentry, struct qstr *qstr)
 	return 0;
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 8, 0)
 static int exfat_utf8_d_cmp(const struct dentry *dentry, unsigned int len,
 		const char *str, const struct qstr *name)
-#else
-static int exfat_utf8_d_cmp(const struct dentry *parent,
-		const struct dentry *dentry, unsigned int len,
-		const char *str, const struct qstr *name)
-#endif
 {
 	struct super_block *sb = dentry->d_sb;
 	unsigned int alen = exfat_striptail_len(name->len, name->name,
@@ -592,18 +565,8 @@ out:
 	return ret;
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
-static int exfat_create(struct mnt_idmap *idmap, struct inode *dir,
-			struct dentry *dentry, umode_t mode, bool excl)
-#else
-static int exfat_create(struct user_namespace *mnt_userns, struct inode *dir,
-			struct dentry *dentry, umode_t mode, bool excl)
-#endif
-#else
 static int exfat_create(struct inode *dir, struct dentry *dentry, umode_t mode,
 		bool excl)
-#endif
 {
 	struct super_block *sb = dir->i_sb;
 	struct inode *inode;
@@ -619,24 +582,8 @@ static int exfat_create(struct inode *dir, struct dentry *dentry, umode_t mode,
 	if (err)
 		goto unlock;
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 16, 0)
 	inode_inc_iversion(dir);
-#else
-	dir->i_version++;
-#endif
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 10, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 7, 0)
-	inode_set_mtime_to_ts(dir, inode_set_ctime_current(dir));
-#else
-	dir->i_mtime = inode_set_ctime_current(dir);
-#endif
-#else
 	dir->i_ctime = dir->i_mtime = current_time(dir);
-#endif
-#else
-	dir->i_ctime = dir->i_mtime = CURRENT_TIME_SEC;
-#endif
 	if (IS_DIRSYNC(dir))
 		exfat_sync_inode(dir);
 	else
@@ -648,29 +595,11 @@ static int exfat_create(struct inode *dir, struct dentry *dentry, umode_t mode,
 	if (err)
 		goto unlock;
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 16, 0)
 	inode_inc_iversion(inode);
-#else
-	inode->i_version++;
-#endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 7, 0)
-	EXFAT_I(inode)->i_crtime = simple_inode_init_ts(inode);
-	exfat_truncate_inode_atime(inode);
-#else
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 10, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
-	inode->i_mtime = inode->i_atime = EXFAT_I(inode)->i_crtime = inode_set_ctime_current(inode);
-#else
 	inode->i_mtime = inode->i_atime = inode->i_ctime =
 		EXFAT_I(inode)->i_crtime = current_time(inode);
-#endif
-#else
-	inode->i_mtime = inode->i_atime = inode->i_ctime =
-		EXFAT_I(inode)->i_crtime = CURRENT_TIME_SEC;
-#endif
 	exfat_truncate_atime(&inode->i_atime);
-#endif
 	/* timestamp is already written, so mark_inode_dirty() is unneeded. */
 
 	d_instantiate(dentry, inode);
@@ -703,18 +632,10 @@ static int exfat_find(struct inode *dir, struct qstr *qname,
 		return ret;
 
 	/* check the validation of hint_stat and initialize it if required */
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 16, 0)
 	if (ei->version != (inode_peek_iversion_raw(dir) & 0xffffffff)) {
-#else
-	if (ei->version != (dir->i_version & 0xffffffff)) {
-#endif
 		ei->hint_stat.clu = cdir.dir;
 		ei->hint_stat.eidx = 0;
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 16, 0)
 		ei->version = (inode_peek_iversion_raw(dir) & 0xffffffff);
-#else
-		ei->version = (dir->i_version & 0xffffffff);
-#endif
 		ei->hint_femp.eidx = EXFAT_HINT_NONE;
 	}
 
@@ -858,11 +779,7 @@ static struct dentry *exfat_lookup(struct inode *dir, struct dentry *dentry,
 out:
 	mutex_unlock(&EXFAT_SB(sb)->s_lock);
 	if (!inode)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 16, 0)
 		exfat_d_version_set(dentry, inode_query_iversion(dir));
-#else
-		exfat_d_version_set(dentry, dir->i_version);
-#endif
 
 	return d_splice_alias(inode, dentry);
 unlock:
@@ -914,70 +831,26 @@ static int exfat_unlink(struct inode *dir, struct dentry *dentry)
 	/* This doesn't modify ei */
 	ei->dir.dir = DIR_DELETED;
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 16, 0)
 	inode_inc_iversion(dir);
-#else
-	dir->i_version++;
-#endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 7, 0)
-	simple_inode_init_ts(dir);
-	exfat_truncate_inode_atime(dir);
-#else
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 10, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
-	dir->i_mtime = dir->i_atime = inode_set_ctime_current(dir);
-#else
 	dir->i_mtime = dir->i_atime = dir->i_ctime = current_time(dir);
-#endif
-#else
-	dir->i_mtime = dir->i_atime = dir->i_ctime = CURRENT_TIME_SEC;
-#endif
 	exfat_truncate_atime(&dir->i_atime);
-#endif
 	if (IS_DIRSYNC(dir))
 		exfat_sync_inode(dir);
 	else
 		mark_inode_dirty(dir);
 
 	clear_nlink(inode);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 7, 0)
-	simple_inode_init_ts(inode);
-	exfat_truncate_inode_atime(inode);
-#else
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 10, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
-	inode->i_mtime = inode->i_atime = inode_set_ctime_current(inode);
-#else
 	inode->i_mtime = inode->i_atime = inode->i_ctime = current_time(inode);
-#endif
-#else
-	inode->i_mtime = inode->i_atime = dir->i_ctime = CURRENT_TIME_SEC;
-#endif
 	exfat_truncate_atime(&inode->i_atime);
-#endif
 	exfat_unhash_inode(inode);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 16, 0)
 	exfat_d_version_set(dentry, inode_query_iversion(dir));
-#else
-	exfat_d_version_set(dentry, dir->i_version);
-#endif
 unlock:
 	mutex_unlock(&EXFAT_SB(sb)->s_lock);
 	return err;
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
-static int exfat_mkdir(struct mnt_idmap *idmap, struct inode *dir,
-		       struct dentry *dentry, umode_t mode)
-#else
-static int exfat_mkdir(struct user_namespace *mnt_userns, struct inode *dir,
-		       struct dentry *dentry, umode_t mode)
-#endif
-#else
 static int exfat_mkdir(struct inode *dir, struct dentry *dentry, umode_t mode)
-#endif
 {
 	struct super_block *sb = dir->i_sb;
 	struct inode *inode;
@@ -993,25 +866,9 @@ static int exfat_mkdir(struct inode *dir, struct dentry *dentry, umode_t mode)
 	if (err)
 		goto unlock;
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 16, 0)
 	inode_inc_iversion(dir);
-#else
-	dir->i_version++;
-#endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 10, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 7, 0)
-	inode_set_mtime_to_ts(dir, inode_set_ctime_current(dir));
-#else
-	dir->i_mtime = inode_set_ctime_current(dir);
-#endif
-#else
 	dir->i_ctime = dir->i_mtime = current_time(dir);
-#endif
-#else
-	dir->i_ctime = dir->i_mtime = CURRENT_TIME_SEC;
-#endif
 	if (IS_DIRSYNC(dir))
 		exfat_sync_inode(dir);
 	else
@@ -1024,28 +881,10 @@ static int exfat_mkdir(struct inode *dir, struct dentry *dentry, umode_t mode)
 	if (err)
 		goto unlock;
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 16, 0)
 	inode_inc_iversion(inode);
-#else
-	inode->i_version++;
-#endif
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 7, 0)
-	EXFAT_I(inode)->i_crtime = simple_inode_init_ts(inode);
-	exfat_truncate_inode_atime(inode);
-#else
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 10, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
-	inode->i_mtime = inode->i_atime = EXFAT_I(inode)->i_crtime = inode_set_ctime_current(inode);
-#else
 	inode->i_mtime = inode->i_atime = inode->i_ctime =
 		EXFAT_I(inode)->i_crtime = current_time(inode);
-#endif
-#else
-	inode->i_mtime = inode->i_atime = inode->i_ctime =
-		EXFAT_I(inode)->i_crtime = CURRENT_TIME_SEC;
-#endif
 	exfat_truncate_atime(&inode->i_atime);
-#endif
 	/* timestamp is already written, so mark_inode_dirty() is unneeded. */
 
 	d_instantiate(dentry, inode);
@@ -1158,26 +997,9 @@ static int exfat_rmdir(struct inode *dir, struct dentry *dentry)
 	}
 	ei->dir.dir = DIR_DELETED;
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 16, 0)
 	inode_inc_iversion(dir);
-#else
-	dir->i_version++;
-#endif
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 7, 0)
-	simple_inode_init_ts(dir);
-	exfat_truncate_inode_atime(dir);
-#else
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 10, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
-	dir->i_mtime = dir->i_atime = inode_set_ctime_current(dir);
-#else
 	dir->i_mtime = dir->i_atime = dir->i_ctime = current_time(dir);
-#endif
-#else
-	dir->i_mtime = dir->i_atime = inode->i_ctime = CURRENT_TIME_SEC;
-#endif
 	exfat_truncate_atime(&dir->i_atime);
-#endif
 	if (IS_DIRSYNC(dir))
 		exfat_sync_inode(dir);
 	else
@@ -1185,27 +1007,10 @@ static int exfat_rmdir(struct inode *dir, struct dentry *dentry)
 	drop_nlink(dir);
 
 	clear_nlink(inode);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 7, 0)
-	simple_inode_init_ts(inode);
-	exfat_truncate_inode_atime(inode);
-#else
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 10, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
-	inode->i_mtime = inode->i_atime = inode_set_ctime_current(inode);
-#else
 	inode->i_mtime = inode->i_atime = inode->i_ctime = current_time(inode);
-#endif
-#else
-	inode->i_mtime = inode->i_atime = inode->i_ctime = CURRENT_TIME_SEC;
-#endif
 	exfat_truncate_atime(&inode->i_atime);
-#endif
 	exfat_unhash_inode(inode);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 16, 0)
 	exfat_d_version_set(dentry, inode_query_iversion(dir));
-#else
-	exfat_d_version_set(dentry, dir->i_version);
-#endif
 unlock:
 	mutex_unlock(&EXFAT_SB(inode->i_sb)->s_lock);
 	return err;
@@ -1500,43 +1305,15 @@ out:
 	return ret;
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
-static int exfat_rename(struct mnt_idmap *idmap,
-			struct inode *old_dir, struct dentry *old_dentry,
-			struct inode *new_dir, struct dentry *new_dentry,
-			unsigned int flags)
-#else
-static int exfat_rename(struct user_namespace *mnt_userns,
-			struct inode *old_dir, struct dentry *old_dentry,
-			struct inode *new_dir, struct dentry *new_dentry,
-			unsigned int flags)
-#endif
-#else
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 9, 0)
 static int exfat_rename(struct inode *old_dir, struct dentry *old_dentry,
 		struct inode *new_dir, struct dentry *new_dentry,
 		unsigned int flags)
-#else
-static int exfat_rename(struct inode *old_dir, struct dentry *old_dentry,
-		struct inode *new_dir, struct dentry *new_dentry)
-#endif
-#endif
 {
 	struct inode *old_inode, *new_inode;
 	struct super_block *sb = old_dir->i_sb;
 	loff_t i_pos;
 	int err;
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
-	/*
-	 * The VFS already checks for existence, so for local filesystems
-	 * the RENAME_NOREPLACE implementation is equivalent to plain rename.
-	 * Don't support any other flags
-	 */
-	if (flags & ~RENAME_NOREPLACE)
-		return -EINVAL;
-#endif
 
 	mutex_lock(&EXFAT_SB(sb)->s_lock);
 	old_inode = old_dentry->d_inode;
@@ -1546,28 +1323,10 @@ static int exfat_rename(struct inode *old_dir, struct dentry *old_dentry,
 	if (err)
 		goto unlock;
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 16, 0)
 	inode_inc_iversion(new_dir);
-#else
-	new_dir->i_version++;
-#endif
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 10, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
-	simple_rename_timestamp(old_dir, old_dentry, new_dir, new_dentry);
-	EXFAT_I(new_dir)->i_crtime = current_time(new_dir);
-#else
 	new_dir->i_ctime = new_dir->i_mtime = new_dir->i_atime =
 		EXFAT_I(new_dir)->i_crtime = current_time(new_dir);
-#endif
-#else
-	new_dir->i_ctime = new_dir->i_mtime = new_dir->i_atime =
-		EXFAT_I(new_dir)->i_crtime = CURRENT_TIME_SEC;
-#endif
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 7, 0)
-	exfat_truncate_inode_atime(new_dir);
-#else
 	exfat_truncate_atime(&new_dir->i_atime);
-#endif
 	if (IS_DIRSYNC(new_dir))
 		exfat_sync_inode(new_dir);
 	else
@@ -1588,18 +1347,8 @@ static int exfat_rename(struct inode *old_dir, struct dentry *old_dentry,
 			inc_nlink(new_dir);
 	}
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 16, 0)
 	inode_inc_iversion(old_dir);
-#else
-	old_dir->i_version++;
-#endif
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 10, 0)
-#if LINUX_VERSION_CODE <= KERNEL_VERSION(6, 6, 0)
 	old_dir->i_ctime = old_dir->i_mtime = current_time(old_dir);
-#endif
-#else
-	old_dir->i_ctime = old_dir->i_mtime = CURRENT_TIME_SEC;
-#endif
 	if (IS_DIRSYNC(old_dir))
 		exfat_sync_inode(old_dir);
 	else
@@ -1617,17 +1366,8 @@ static int exfat_rename(struct inode *old_dir, struct dentry *old_dentry,
 			exfat_warn(sb, "abnormal access to an inode dropped");
 			WARN_ON(new_inode->i_nlink == 0);
 		}
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 10, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
-		EXFAT_I(new_inode)->i_crtime = current_time(new_inode);
-#else
 		new_inode->i_ctime = EXFAT_I(new_inode)->i_crtime =
 			current_time(new_inode);
-#endif
-#else
-		new_inode->i_ctime = EXFAT_I(new_inode)->i_crtime =
-			CURRENT_TIME_SEC;
-#endif
 	}
 
 unlock:
