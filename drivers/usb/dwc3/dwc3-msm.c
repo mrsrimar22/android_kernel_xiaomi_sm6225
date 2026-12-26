@@ -565,13 +565,16 @@ static void dwc3_msm_req_complete_func(struct usb_ep *ep,
 	struct dwc3 *dwc = dep->dwc;
 	struct dwc3_msm *mdwc = dev_get_drvdata(dwc->dev->parent);
 	struct dwc3_msm_req_complete *req_complete = NULL;
+	bool found = false;
 
 	/* Find original request complete function and remove it from list */
 	list_for_each_entry(req_complete, &mdwc->req_complete_list, list_item) {
-		if (req_complete->req == request)
+		if (req_complete->req == request) {
+			found = true;
 			break;
+		}
 	}
-	if (!req_complete || req_complete->req != request) {
+	if (!found) {
 		dev_err(dep->dwc->dev, "%s: could not find the request\n",
 					__func__);
 		return;
