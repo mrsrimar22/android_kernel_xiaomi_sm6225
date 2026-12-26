@@ -1531,6 +1531,7 @@ static int dwc3_probe(struct platform_device *pdev)
 	if (!dwc->dwc_wq) {
 		dev_err(dev,
 			"%s: Unable to create workqueue dwc_wq\n", __func__);
+		ret = -ENOMEM;
 		goto err0;
 	}
 
