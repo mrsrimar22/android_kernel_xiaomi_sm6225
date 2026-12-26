@@ -9,6 +9,7 @@
  */
 
 #include <linux/kernel.h>
+#include <linux/err.h>
 #include <linux/slab.h>
 #include <linux/ptrace.h>
 #include <linux/types.h>
@@ -825,7 +826,7 @@ static void dwc3_debugfs_create_endpoint_dir(struct dwc3_ep *dep,
 	struct dentry		*dir;
 
 	dir = debugfs_create_dir(dep->name, parent);
-	if (!dir) {
+	if (IS_ERR_OR_NULL(dir)) {
 		pr_err("%s: failed to create dir %s\n", __func__, dep->name);
 		return;
 	}
@@ -1035,9 +1036,11 @@ void dwc3_debugfs_init(struct dwc3 *dwc)
 	dwc->regset->base = dwc->regs - DWC3_GLOBALS_REGS_START;
 
 	root = debugfs_create_dir(dev_name(dwc->dev), NULL);
-	if (!root) {
+	if (IS_ERR_OR_NULL(root)) {
 		pr_err("%s: failed to create dir %s\n", __func__,
 				dev_name(dwc->dev));
+		kfree(dwc->regset);
+		dwc->regset = NULL;
 		return;
 	}
 
@@ -1060,7 +1063,7 @@ void dwc3_debugfs_init(struct dwc3 *dwc)
 
 		file = debugfs_create_file("int_events", 0644, root, dwc,
 				&dwc3_gadget_dbg_events_fops);
-		if (!file)
+		if (IS_ERR_OR_NULL(file))
 			dev_dbg(dwc->dev, "Can't create debugfs int_events\n");
 	}
 }
@@ -1068,5 +1071,7 @@ void dwc3_debugfs_init(struct dwc3 *dwc)
 void dwc3_debugfs_exit(struct dwc3 *dwc)
 {
 	debugfs_remove_recursive(dwc->root);
+	dwc->root = NULL;
 	kfree(dwc->regset);
+	dwc->regset = NULL;
 }
