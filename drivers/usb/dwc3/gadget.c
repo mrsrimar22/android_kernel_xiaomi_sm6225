@@ -2042,18 +2042,17 @@ static void dwc3_gadget_wakeup_work(struct work_struct *w)
 
 	dwc = container_of(w, struct dwc3, wakeup_work);
 
-	ret = pm_runtime_get_sync(dwc->dev);
-	if (ret) {
-		/* pm_runtime_get_sync returns -EACCES error between
+	ret = pm_runtime_resume_and_get(dwc->dev);
+	if (ret < 0) {
+		/* pm_runtime_resume_and_get returns -EACCES error between
 		 * late_suspend and early_resume, wait for system resume to
 		 * finish and queue work again
 		 */
-		dev_dbg(dwc->dev, "PM runtime get sync failed, ret %d\n", ret);
+		dev_dbg(dwc->dev, "PM runtime resume failed, ret %d\n", ret);
 		if (ret == -EACCES) {
-			pm_runtime_put_noidle(dwc->dev);
 			if (retry_count == DWC3_PM_RESUME_RETRIES) {
 				retry_count = 0;
-				dev_err(dwc->dev, "pm_runtime_get_sync timed out\n");
+				dev_err(dwc->dev, "pm_runtime_resume timed out\n");
 				return;
 			}
 			msleep(DWC3_PM_RESUME_DELAY);
@@ -2061,6 +2060,8 @@ static void dwc3_gadget_wakeup_work(struct work_struct *w)
 			schedule_work(&dwc->wakeup_work);
 			return;
 		}
+		retry_count = 0;
+		return;
 	}
 	retry_count = 0;
 	dbg_event(0xFF, "Gdgwake gsyn",
@@ -2070,7 +2071,7 @@ static void dwc3_gadget_wakeup_work(struct work_struct *w)
 	if (ret)
 		dev_err(dwc->dev, "Remote wakeup failed. ret = %d\n", ret);
 
-	pm_runtime_put_noidle(dwc->dev);
+	pm_runtime_put_sync(dwc->dev);
 	dbg_event(0xFF, "Gdgwake put",
 		atomic_read(&dwc->dev->power.usage_count));
 }
