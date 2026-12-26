@@ -3944,14 +3944,17 @@ static int dwc3_msm_probe(struct platform_device *pdev)
 		of_get_property(node, "qcom,gsi-reg-offset", &size);
 		if (size) {
 			mdwc->gsi_reg = devm_kzalloc(dev, size, GFP_KERNEL);
-			if (!mdwc->gsi_reg)
-				return -ENOMEM;
+			if (!mdwc->gsi_reg) {
+				ret = -ENOMEM;
+				goto err;
+			}
 
 			mdwc->gsi_reg_offset_cnt =
 					(size / sizeof(*mdwc->gsi_reg));
 			if (mdwc->gsi_reg_offset_cnt != GSI_REG_MAX) {
 				dev_err(dev, "invalid reg offset count\n");
-				return -EINVAL;
+				ret = -EINVAL;
+				goto err;
 			}
 
 			of_property_read_u32_array(dev->of_node,
@@ -3959,7 +3962,8 @@ static int dwc3_msm_probe(struct platform_device *pdev)
 				mdwc->gsi_reg_offset_cnt);
 		} else {
 			dev_err(dev, "err provide qcom,gsi-reg-offset\n");
-			return -EINVAL;
+			ret = -EINVAL;
+			goto err;
 		}
 	}
 
