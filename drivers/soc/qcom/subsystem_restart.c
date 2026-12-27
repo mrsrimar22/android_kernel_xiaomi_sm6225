@@ -1929,10 +1929,12 @@ EXPORT_SYMBOL(subsys_register);
 void subsys_unregister(struct subsys_device *subsys)
 {
 	struct subsys_device *subsys_dev, *tmp;
-	struct device_node *device = subsys->desc->dev->of_node;
+	struct device_node *device;
 
 	if (IS_ERR_OR_NULL(subsys))
 		return;
+
+	device = subsys->desc->dev->of_node;
 
 	if (get_device(&subsys->dev)) {
 		mutex_lock(&subsys_list_lock);
