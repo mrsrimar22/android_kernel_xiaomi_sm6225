@@ -1127,7 +1127,7 @@ ucfg_mlme_get_roaming_triggers(struct wlan_objmgr_psoc *psoc)
  */
 QDF_STATUS
 ucfg_mlme_get_first_scan_bucket_threshold(struct wlan_objmgr_psoc *psoc,
-					  uint8_t *val);
+					  s8 *val);
 
 /**
  * ucfg_mlme_is_mawc_enabled() - MAWC enabled or not

@@ -427,15 +427,15 @@ static void reg_find_high_limit_chan_enum(
 		struct regulatory_channel *chan_list, qdf_freq_t high_freq,
 		uint32_t *high_limit)
 {
-	enum channel_enum chan_enum;
+	int chan_idx;
 	uint16_t min_bw;
 	uint16_t max_bw;
 	qdf_freq_t center_freq;
 
-	for (chan_enum = NUM_CHANNELS - 1; chan_enum >= 0; chan_enum--) {
-		min_bw = chan_list[chan_enum].min_bw;
-		max_bw = chan_list[chan_enum].max_bw;
-		center_freq = chan_list[chan_enum].center_freq;
+	for (chan_idx = NUM_CHANNELS - 1; chan_idx >= 0; chan_idx--) {
+		min_bw = chan_list[chan_idx].min_bw;
+		max_bw = chan_list[chan_idx].max_bw;
+		center_freq = chan_list[chan_idx].center_freq;
 
 		if (center_freq + min_bw / 2 <= high_freq) {
 			if ((center_freq + max_bw / 2) > high_freq) {
@@ -444,14 +444,11 @@ static void reg_find_high_limit_chan_enum(
 						   center_freq) * 2);
 				if (max_bw < min_bw)
 					max_bw = min_bw;
-				chan_list[chan_enum].max_bw = max_bw;
+				chan_list[chan_idx].max_bw = max_bw;
 			}
-			*high_limit = chan_enum;
+			*high_limit = chan_idx;
 			break;
 		}
-
-		if (chan_enum == 0)
-			break;
 	}
 }
 

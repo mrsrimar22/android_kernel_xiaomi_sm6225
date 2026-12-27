@@ -1669,7 +1669,7 @@ struct wlan_mlme_lfr_cfg {
 	uint8_t rssi_threshold_offset_5g;
 	uint8_t early_stop_scan_min_threshold;
 	uint8_t early_stop_scan_max_threshold;
-	uint8_t first_scan_bucket_threshold;
+	s8 first_scan_bucket_threshold;
 	uint32_t roam_dense_traffic_threshold;
 	uint32_t roam_dense_rssi_thre_offset;
 	uint32_t roam_dense_min_aps;

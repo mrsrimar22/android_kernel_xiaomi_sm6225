@@ -396,8 +396,8 @@ static void htt_mon_rx_get_phy_info(struct htt_host_rx_desc_base *rx_desc,
 		} else {
 			/* MU case */
 			uint8_t sta_user_pos =
-				(uint8_t)((rx_desc->ppdu_start.reserved_4a >> 8)
-					  & 0x3);
+				(u8)(((u32)rx_desc->ppdu_start.reserved_4a >> 8)
+				     & 0x3);
 			mcs = (rx_desc->ppdu_start.vht_sig_b >> 16);
 			if (bw >= 2)
 				mcs >>= 3;

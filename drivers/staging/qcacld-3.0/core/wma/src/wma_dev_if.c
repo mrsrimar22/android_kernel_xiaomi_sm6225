@@ -3378,7 +3378,7 @@ wma_vdev_set_bss_params(tp_wma_handle wma, int vdev_id,
 	if (!maxTxPower)
 		WMA_LOGW("Setting Tx power limit to 0");
 	wma_debug("Set max Tx power to %d", maxTxPower);
-	if (maxTxPower != INVALID_TXPOWER) {
+	if (maxTxPower != (s8)INVALID_TXPOWER) {
 		ret = wma_vdev_set_param(wma->wmi_handle, vdev_id,
 					 WMI_VDEV_PARAM_TX_PWRLIMIT,
 					 maxTxPower);
