@@ -54,6 +54,7 @@ int subsys_notif_unregister_notifier(void *subsys_handle,
  * in that handle as an argument.
  */
 void *subsys_notif_add_subsys(const char *subsys_name);
+void subsys_notif_remove_subsys(void *subsys_handle);
 int subsys_notif_queue_notification(void *subsys_handle,
 					enum subsys_notif_type notif_type,
 					void *data);
@@ -82,6 +83,10 @@ static inline int subsys_notif_unregister_notifier(void *subsys_handle,
 static inline void *subsys_notif_add_subsys(const char *subsys_name)
 {
 	return NULL;
+}
+
+static inline void subsys_notif_remove_subsys(void *subsys_handle)
+{
 }
 
 static inline int subsys_notif_queue_notification(void *subsys_handle,

@@ -254,6 +254,23 @@ done:
 }
 EXPORT_SYMBOL(subsys_notif_add_subsys);
 
+void subsys_notif_remove_subsys(void *subsys_handle)
+{
+	struct subsys_notif_info *subsys = subsys_handle;
+
+	if (!subsys)
+		return;
+
+	mutex_lock(&notif_add_lock);
+	mutex_lock(&notif_lock);
+	list_del(&subsys->list);
+	mutex_unlock(&notif_lock);
+	mutex_unlock(&notif_add_lock);
+
+	kfree(subsys);
+}
+EXPORT_SYMBOL(subsys_notif_remove_subsys);
+
 int subsys_notif_queue_notification(void *subsys_handle,
 					enum subsys_notif_type notif_type,
 					void *data)
