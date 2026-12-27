@@ -1300,8 +1300,10 @@ int ipa_data_setup(enum ipa_func_type func)
 
 	if (func == USB_IPA_FUNC_RNDIS) {
 		rndis_data = kzalloc(sizeof(*rndis_data), GFP_KERNEL);
-		if (!rndis_data)
+		if (!rndis_data) {
+			ret = -ENOMEM;
 			goto free_ipa_ports;
+		}
 	}
 	if (ipa_data_wq) {
 		pr_debug("ipa_data_wq is already setup.\n");
