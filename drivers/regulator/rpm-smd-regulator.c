@@ -1934,9 +1934,9 @@ static int rpm_vreg_resource_probe(struct platform_device *pdev)
 
 	rpm_vreg->handle_active = msm_rpm_create_request(RPM_SET_ACTIVE,
 		resource_type, rpm_vreg->resource_id, RPM_REGULATOR_PARAM_MAX);
-	if (rpm_vreg->handle_active == NULL
-	    || IS_ERR(rpm_vreg->handle_active)) {
-		rc = PTR_ERR(rpm_vreg->handle_active);
+	if (IS_ERR_OR_NULL(rpm_vreg->handle_active)) {
+		rc = rpm_vreg->handle_active ?
+			PTR_ERR(rpm_vreg->handle_active) : -ENOMEM;
 		if (rc != -EPROBE_DEFER)
 			dev_err(dev, "%s: failed to create active RPM handle, rc=%d\n",
 				__func__, rc);
@@ -1945,8 +1945,9 @@ static int rpm_vreg_resource_probe(struct platform_device *pdev)
 
 	rpm_vreg->handle_sleep = msm_rpm_create_request(RPM_SET_SLEEP,
 		resource_type, rpm_vreg->resource_id, RPM_REGULATOR_PARAM_MAX);
-	if (rpm_vreg->handle_sleep == NULL || IS_ERR(rpm_vreg->handle_sleep)) {
-		rc = PTR_ERR(rpm_vreg->handle_sleep);
+	if (IS_ERR_OR_NULL(rpm_vreg->handle_sleep)) {
+		rc = rpm_vreg->handle_sleep ?
+			PTR_ERR(rpm_vreg->handle_sleep) : -ENOMEM;
 		if (rc != -EPROBE_DEFER)
 			dev_err(dev, "%s: failed to create sleep RPM handle, rc=%d\n",
 				__func__, rc);
