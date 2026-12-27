@@ -1148,10 +1148,12 @@ int ipa3_setup_sys_pipe(struct ipa_sys_connect_params *sys_in, u32 *clnt_hdl)
 	if (!ep->skip_ep_cfg) {
 		if (ipa3_cfg_ep(ipa_ep_idx, &sys_in->ipa_ep_cfg)) {
 			IPAERR("fail to configure EP.\n");
+			result = -EINVAL;
 			goto fail_gen2;
 		}
 		if (ipa3_cfg_ep_status(ipa_ep_idx, &ep->status)) {
 			IPAERR("fail to configure status of EP.\n");
+			result = -EINVAL;
 			goto fail_gen2;
 		}
 		IPADBG("ep %d configuration successful\n", ipa_ep_idx);
@@ -4337,10 +4339,12 @@ int ipa3_sys_setup(struct ipa_sys_connect_params *sys_in,
 	if (!ep->skip_ep_cfg) {
 		if (ipa3_cfg_ep(ipa_ep_idx, &sys_in->ipa_ep_cfg)) {
 			IPAERR("fail to configure EP.\n");
+			result = -EINVAL;
 			goto fail_gen2;
 		}
 		if (ipa3_cfg_ep_status(ipa_ep_idx, &ep->status)) {
 			IPAERR("fail to configure status of EP.\n");
+			result = -EINVAL;
 			goto fail_gen2;
 		}
 		IPADBG("ep configuration successful\n");

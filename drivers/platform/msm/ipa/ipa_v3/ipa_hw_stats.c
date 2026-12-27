@@ -472,7 +472,7 @@ int ipa_get_quota_stats(struct ipa_quota_stats_all *out)
 		GFP_KERNEL);
 	if (!mem.base) {
 		IPAERR("fail to alloc DMA memory");
-		return ret;
+		return -ENOMEM;
 	}
 
 	/* IC to close the coal frame before HPS Clear if coal is enabled */
@@ -824,7 +824,7 @@ int ipa_get_teth_stats(void)
 		GFP_KERNEL);
 	if (!mem.base) {
 		IPAERR("fail to alloc DMA memory\n");
-		return ret;
+		return -ENOMEM;
 	}
 
 	/* IC to close the coal frame before HPS Clear if coal is enabled */
@@ -1704,7 +1704,7 @@ int ipa_get_drop_stats(struct ipa_drop_stats_all *out)
 		GFP_KERNEL);
 	if (!mem.base) {
 		IPAERR("fail to alloc DMA memory\n");
-		return ret;
+		return -ENOMEM;
 	}
 
 	/* IC to close the coal frame before HPS Clear if coal is enabled */

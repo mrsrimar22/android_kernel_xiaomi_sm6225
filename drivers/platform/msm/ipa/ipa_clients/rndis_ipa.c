@@ -605,6 +605,7 @@ int rndis_ipa_init(struct ipa_usb_init_params *params)
 		ipa_is_vlan_mode(IPA_VLAN_IF_RNDIS,
 		&rndis_ipa_ctx->is_vlan_mode)) {
 		RNDIS_IPA_ERROR("couldn't acquire vlan mode, is ipa ready?\n");
+		result = -EINVAL;
 		goto fail_get_vlan_mode;
 	}
 

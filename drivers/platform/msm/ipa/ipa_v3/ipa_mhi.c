@@ -354,10 +354,12 @@ static int ipa_mhi_start_gsi_channel(enum ipa_client_type client,
 	if (!ep->skip_ep_cfg) {
 		if (ipa3_cfg_ep(ipa_ep_idx, ipa_ep_cfg)) {
 			IPAERR("fail to configure EP.\n");
+			res = -EINVAL;
 			goto fail_ep_cfg;
 		}
 		if (ipa3_cfg_ep_status(ipa_ep_idx, &ep->status)) {
 			IPAERR("fail to configure status of EP.\n");
+			res = -EINVAL;
 			goto fail_ep_cfg;
 		}
 		IPA_MHI_DBG("ep configuration successful\n");
@@ -369,6 +371,7 @@ static int ipa_mhi_start_gsi_channel(enum ipa_client_type client,
 			if (ipa3_cfg_ep_seq(ipa_ep_idx,
 						&ipa_ep_cfg->seq)) {
 				IPA_MHI_ERR("fail to configure USB pipe seq\n");
+				res = -EINVAL;
 				goto fail_ep_cfg;
 			}
 		}
@@ -453,6 +456,7 @@ int ipa3_mhi_init_engine(struct ipa_mhi_init_engine *params)
 	if (!gsi_ep_info) {
 		IPAERR("MHI PROD has no ep allocated\n");
 		ipa_assert();
+		return -EINVAL;
 	}
 	memset(&gsi_scratch, 0, sizeof(gsi_scratch));
 	gsi_scratch.mhi_base_chan_idx_valid = true;

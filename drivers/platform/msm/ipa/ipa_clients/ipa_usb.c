@@ -1629,6 +1629,7 @@ static int ipa3_usb_xdci_connect_internal(
 	if (!ipa3_usb_set_state(IPA_USB_CONNECTED, false, ttype)) {
 		IPA_USB_ERR(
 			"failed to change state to connected\n");
+		result = -EINVAL;
 		goto state_change_connected_fail;
 	}
 

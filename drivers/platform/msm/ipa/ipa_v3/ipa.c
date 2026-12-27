@@ -6849,6 +6849,7 @@ static int ipa3_pre_init(const struct ipa3_plat_drv_res *resource_p,
 			msm_bus_cl_get_pdata(ipa3_ctx->master_pdev);
 		if (ipa3_ctx->ctrl->msm_bus_data_ptr == NULL) {
 			IPAERR("failed to get bus scaling\n");
+			result = -ENODEV;
 			goto fail_bus_reg;
 		}
 		IPADBG("Use bus scaling info from device tree #usecases=%d\n",
