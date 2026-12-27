@@ -307,6 +307,7 @@ static int prio_dump(struct Qdisc *sch, struct sk_buff *skb)
 	struct tc_prio_qopt opt;
 	int err;
 
+	memset(&opt, 0, sizeof(opt));
 	opt.bands = q->bands;
 	opt.enable_flow = q->enable_flow;
 	memcpy(&opt.priomap, q->prio2band, TC_PRIO_MAX + 1);
