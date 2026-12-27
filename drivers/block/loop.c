@@ -1415,8 +1415,10 @@ loop_get_status(struct loop_device *lo, struct loop_info64 *info)
 	info->lo_sizelimit = lo->lo_sizelimit;
 
 	/* loff_t vars have been assigned __u64 */
-	if (lo->lo_offset < 0 || lo->lo_sizelimit < 0)
+	if (lo->lo_offset < 0 || lo->lo_sizelimit < 0) {
+		mutex_unlock(&loop_ctl_mutex);
 		return -EOVERFLOW;
+	}
 
 	info->lo_flags = lo->lo_flags;
 	memcpy(info->lo_file_name, lo->lo_file_name, LO_NAME_SIZE);
