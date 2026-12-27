@@ -1085,7 +1085,7 @@ msm_get_nsubset_parts_array_offset(struct device *dev,
 		socinfo_get_nsubset_parts_array_offset());
 }
 
-static uint32_t
+static int
 socinfo_get_subset_parts(void)
 {
 	uint32_t num_parts = socinfo_get_num_subset_parts();
@@ -1112,7 +1112,7 @@ socinfo_get_subset_parts(void)
 bool
 socinfo_get_part_info(enum subset_part_type part)
 {
-	uint32_t partinfo;
+	int partinfo;
 
 	if (part >= NUM_PARTS_MAX) {
 		pr_err("Bad part number\n");
@@ -1134,7 +1134,10 @@ msm_get_subset_parts(struct device *dev,
 		struct device_attribute *attr,
 		char *buf)
 {
-	uint32_t sub_parts = socinfo_get_subset_parts();
+	int sub_parts = socinfo_get_subset_parts();
+
+	if (sub_parts < 0)
+		return sub_parts;
 
 	return scnprintf(buf, PAGE_SIZE, "%x\n", sub_parts);
 }
