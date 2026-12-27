@@ -930,7 +930,12 @@ static int qti_hwkm_get_device_tree_data(struct platform_device *pdev,
 	hwkm_dev->ice_base = devm_ioremap_resource(dev, hwkm_dev->ice_res);
 
 	if (IS_ERR(hwkm_dev->km_base) || IS_ERR(hwkm_dev->ice_base)) {
-		ret = PTR_ERR(hwkm_dev->km_base);
+		if (IS_ERR(hwkm_dev->km_base))
+			ret = PTR_ERR(hwkm_dev->km_base);
+		else
+			ret = PTR_ERR(hwkm_dev->ice_base);
+		if (!ret)
+			ret = -ENOMEM;
 		pr_err("%s: Error = %d mapping HWKM memory\n", __func__, ret);
 		goto out;
 	}
