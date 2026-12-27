@@ -1608,7 +1608,7 @@ static int __get_smem_state(struct subsys_desc *desc, const char *prop,
 		desc->state = qcom_smem_state_get(desc->dev, prop, smem_bit);
 		if (IS_ERR_OR_NULL(desc->state)) {
 			pr_err("Could not get smem-states %s\n", prop);
-			return PTR_ERR(desc->state);
+			return desc->state ? PTR_ERR(desc->state) : -ENODEV;
 		}
 		return 0;
 	}
