@@ -3317,6 +3317,8 @@ SYSCALL_DEFINE4(rt_sigtimedwait, const sigset_t __user *, uthese,
 			return -EFAULT;
 	}
 
+	clear_siginfo(&info);
+
 	ret = do_sigtimedwait(&these, &info, uts ? &ts : NULL);
 
 	if (ret > 0 && uinfo) {
@@ -3347,6 +3349,8 @@ COMPAT_SYSCALL_DEFINE4(rt_sigtimedwait, compat_sigset_t __user *, uthese,
 		if (compat_get_timespec(&t, uts))
 			return -EFAULT;
 	}
+
+	clear_siginfo(&info);
 
 	ret = do_sigtimedwait(&s, &info, uts ? &t : NULL);
 
