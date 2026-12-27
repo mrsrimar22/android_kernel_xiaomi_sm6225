@@ -2819,7 +2819,7 @@ bool ipa_is_ep_support_flt(int pipe_idx);
 
 bool ipa3_get_modem_cfg_emb_pipe_flt(void);
 
-u8 ipa3_get_qmb_master_sel(enum ipa_client_type client);
+int ipa3_get_qmb_master_sel(enum ipa_client_type client);
 
 int ipa3_get_smmu_params(struct ipa_smmu_in_params *in,
 	struct ipa_smmu_out_params *out);

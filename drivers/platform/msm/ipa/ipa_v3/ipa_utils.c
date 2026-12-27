@@ -4102,7 +4102,7 @@ int ipa_get_ep_group(enum ipa_client_type client)
  *
  * Return value: QMB master index
  */
-u8 ipa3_get_qmb_master_sel(enum ipa_client_type client)
+int ipa3_get_qmb_master_sel(enum ipa_client_type client)
 {
 	if (client >= IPA_CLIENT_MAX || client < 0) {
 		IPAERR("Bad client number! client =%d\n", client);
@@ -4613,7 +4613,7 @@ int ipa3_cfg_ep_status(u32 clnt_hdl,
  */
 int ipa3_cfg_ep_cfg(u32 clnt_hdl, const struct ipa_ep_cfg_cfg *cfg)
 {
-	u8 qmb_master_sel;
+	int qmb_master_sel;
 
 	if (clnt_hdl >= ipa3_ctx->ipa_num_pipes ||
 	    ipa3_ctx->ep[clnt_hdl].valid == 0 || cfg == NULL) {
@@ -4628,6 +4628,8 @@ int ipa3_cfg_ep_cfg(u32 clnt_hdl, const struct ipa_ep_cfg_cfg *cfg)
 
 	/* Override QMB master selection */
 	qmb_master_sel = ipa3_get_qmb_master_sel(ipa3_ctx->ep[clnt_hdl].client);
+	if (qmb_master_sel < 0)
+		return qmb_master_sel;
 	ipa3_ctx->ep[clnt_hdl].cfg.cfg.gen_qmb_master_sel = qmb_master_sel;
 	IPADBG(
 	       "pipe=%d, frag_ofld_en=%d cs_ofld_en=%d mdata_hdr_ofst=%d gen_qmb_master_sel=%d\n",
@@ -8593,9 +8595,13 @@ bool ipa_get_fnr_info(struct ipacm_fnr_info *fnr_info)
 void ipa3_disable_prefetch(enum ipa_client_type client)
 {
 	struct ipahal_reg_tx_cfg cfg;
-	u8 qmb;
+	int qmb;
 
 	qmb = ipa3_get_qmb_master_sel(client);
+	if (qmb < 0) {
+		IPADBG("invalid client %d\n", client);
+		return;
+	}
 
 	IPADBG("disabling prefetch for qmb %d\n", (int)qmb);
 
