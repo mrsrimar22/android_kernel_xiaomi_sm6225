@@ -161,7 +161,7 @@
 #define CORE_FREQ_100MHZ	(100 * 1000 * 1000)
 #define TCXO_FREQ		19200000
 
-#define INVALID_TUNING_PHASE	-1
+#define INVALID_TUNING_PHASE	0xFF
 #define sdhci_is_valid_gpio_wakeup_int(_h) ((_h)->pdata->sdiowakeup_irq >= 0)
 #define sdhci_is_valid_gpio_testbus_trigger_int(_h) \
 	((_h)->pdata->testbus_trigger_irq >= 0)
