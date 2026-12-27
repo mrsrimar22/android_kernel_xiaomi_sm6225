@@ -1613,6 +1613,7 @@ static int nqx_probe(struct i2c_client *client,
 	} else {
 		dev_err(&client->dev,
 			"%s: firm gpio not provided\n", __func__);
+		r = -EINVAL;
 		goto err_irq_gpio;
 	}
 	if (gpio_is_valid(platform_data->ese_gpio)) {
