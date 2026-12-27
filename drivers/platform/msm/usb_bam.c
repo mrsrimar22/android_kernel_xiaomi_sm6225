@@ -527,7 +527,7 @@ void msm_bam_hsic_host_notify_on_resume(void)
 	_msm_bam_host_notify_on_resume(HSIC_CTRL);
 }
 
-static inline enum usb_ctrl get_bam_type_from_core_name(const char *name)
+static inline int get_bam_type_from_core_name(const char *name)
 {
 	if (strnstr(name, bam_enable_strings[DWC3_CTRL],
 			USB_BAM_MAX_STR_LEN) ||
@@ -3381,9 +3381,9 @@ int usb_bam_get_connection_idx(enum usb_ctrl bam_type, enum peer_bam client,
 }
 EXPORT_SYMBOL(usb_bam_get_connection_idx);
 
-enum usb_ctrl usb_bam_get_bam_type(const char *core_name)
+int usb_bam_get_bam_type(const char *core_name)
 {
-	enum usb_ctrl bam_type = get_bam_type_from_core_name(core_name);
+	int bam_type = get_bam_type_from_core_name(core_name);
 
 	if (bam_type < 0 || bam_type >= MAX_BAMS) {
 		log_event_err("%s: Invalid bam, type=%d, name=%s\n",

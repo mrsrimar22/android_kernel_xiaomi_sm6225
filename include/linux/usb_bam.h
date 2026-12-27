@@ -283,7 +283,7 @@ int usb_bam_get_connection_idx(enum usb_ctrl bam_type, enum peer_bam client,
  *
  * @return usb control bam type
  */
-enum usb_ctrl usb_bam_get_bam_type(const char *core_name);
+int usb_bam_get_bam_type(const char *core_name);
 
 /*
  * Indicates the type of connection the USB side of the connection is.
@@ -384,7 +384,7 @@ static inline int usb_bam_get_connection_idx(enum usb_ctrl bam_type,
 	return -ENODEV;
 }
 
-static inline enum usb_ctrl usb_bam_get_bam_type(const char *core_nam)
+static inline int usb_bam_get_bam_type(const char *core_nam)
 {
 	return -ENODEV;
 }

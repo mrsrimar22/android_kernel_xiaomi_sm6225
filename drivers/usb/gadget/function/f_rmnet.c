@@ -391,7 +391,7 @@ static int gport_rmnet_connect(struct f_rmnet *dev)
 	int			ret;
 	int			src_connection_idx = 0, dst_connection_idx = 0;
 	struct usb_gadget	*gadget = dev->cdev->gadget;
-	enum usb_ctrl		usb_bam_type;
+	int			usb_bam_type;
 
 	ret = gqti_ctrl_connect(&dev->port, dev->qti_port_type, dev->ifc_id,
 							dev->xport_type);
@@ -411,6 +411,11 @@ static int gport_rmnet_connect(struct f_rmnet *dev)
 	} else {
 		ipa_data_port_select(dev->ipa_func_type);
 		usb_bam_type = usb_bam_get_bam_type(gadget->name);
+		if (usb_bam_type < 0) {
+			pr_err("%s: usb_bam_get_bam_type failed\n", __func__);
+			gqti_ctrl_disconnect(&dev->port, dev->qti_port_type);
+			return usb_bam_type;
+		}
 
 		if (dev->bam_port.in) {
 			dst_connection_idx = usb_bam_get_connection_idx(

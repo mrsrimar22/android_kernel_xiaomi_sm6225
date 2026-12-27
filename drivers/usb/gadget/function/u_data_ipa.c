@@ -759,6 +759,7 @@ int ipa_data_connect(struct data_port *gp, enum ipa_func_type func,
 	struct ipa_data_ch_info *port;
 	unsigned long flags;
 	int ret = 0;
+	int bam_type;
 
 	pr_debug("dev:%pK port#%d src_connection_idx:%d dst_connection_idx:%d\n",
 			gp, func, src_connection_idx, dst_connection_idx);
@@ -776,6 +777,14 @@ int ipa_data_connect(struct data_port *gp, enum ipa_func_type func,
 	}
 
 	port = ipa_data_ports[func];
+
+	bam_type = usb_bam_get_bam_type(gp->cdev->gadget->name);
+	if (bam_type < 0) {
+		pr_err("%s: usb_bam_get_bam_type failed\n", __func__);
+		ret = bam_type;
+		goto err;
+	}
+	port->usb_bam_type = bam_type;
 
 	spin_lock_irqsave(&port->port_lock, flags);
 	port->port_usb = gp;
@@ -807,7 +816,6 @@ int ipa_data_connect(struct data_port *gp, enum ipa_func_type func,
 	}
 	port->src_connection_idx = src_connection_idx;
 	port->dst_connection_idx = dst_connection_idx;
-	port->usb_bam_type = usb_bam_get_bam_type(gp->cdev->gadget->name);
 
 	port->ipa_params.src_pipe = &(port->src_pipe_idx);
 	port->ipa_params.dst_pipe = &(port->dst_pipe_idx);
@@ -1082,7 +1090,7 @@ void ipa_data_resume(struct data_port *gp, enum ipa_func_type func,
 	struct usb_gadget *gadget = NULL;
 	u8 src_connection_idx = 0;
 	u8 dst_connection_idx = 0;
-	enum usb_ctrl usb_bam_type;
+	int usb_bam_type;
 
 	pr_debug("dev:%pK port number:%d\n", gp, func);
 
@@ -1108,6 +1116,10 @@ void ipa_data_resume(struct data_port *gp, enum ipa_func_type func,
 		int bam_pipe_num = (func == USB_IPA_FUNC_DPL) ? 1 : 0;
 
 		usb_bam_type = usb_bam_get_bam_type(gadget->name);
+		if (usb_bam_type < 0) {
+			pr_err("%s: usb_bam_get_bam_type failed\n", __func__);
+			return;
+		}
 		/* Restore endpoint descriptors info. */
 		if (gp->in) {
 			gp->in->desc = gp->in_ep_desc_backup;

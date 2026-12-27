@@ -671,7 +671,7 @@ static int rndis_qc_set_alt(struct usb_function *f, unsigned int intf,
 	struct usb_composite_dev *cdev = f->config->cdev;
 	int src_connection_idx;
 	int dst_connection_idx;
-	enum usb_ctrl usb_bam_type;
+	int usb_bam_type;
 	int ret;
 
 	/* we know alt == 0 */
@@ -734,6 +734,10 @@ static int rndis_qc_set_alt(struct usb_function *f, unsigned int intf,
 		rndis->bam_port.func = &rndis->func;
 		ipa_data_port_select(USB_IPA_FUNC_RNDIS);
 		usb_bam_type = usb_bam_get_bam_type(cdev->gadget->name);
+		if (usb_bam_type < 0) {
+			pr_err("%s: usb_bam_get_bam_type failed\n", __func__);
+			goto fail;
+		}
 
 		src_connection_idx = usb_bam_get_connection_idx(usb_bam_type,
 			IPA_P_BAM, USB_TO_PEER_PERIPHERAL, rndis->port_num);

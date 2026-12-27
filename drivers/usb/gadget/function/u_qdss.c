@@ -34,7 +34,7 @@ int alloc_sps_req(struct usb_ep *data_ep)
 static int init_data(struct usb_ep *ep);
 int set_qdss_data_connection(struct f_qdss *qdss, int enable)
 {
-	enum usb_ctrl		usb_bam_type;
+	int			usb_bam_type;
 	int			res = 0;
 	int			idx;
 	struct usb_qdss_bam_connect_info bam_info;
@@ -51,6 +51,10 @@ int set_qdss_data_connection(struct f_qdss *qdss, int enable)
 
 	gadget = qdss->gadget;
 	usb_bam_type = usb_bam_get_bam_type(gadget->name);
+	if (usb_bam_type < 0) {
+		pr_err("%s: usb_bam_get_bam_type failed\n", __func__);
+		return usb_bam_type;
+	}
 	dev = gadget->dev.parent;
 
 	bam_info = qdss->bam_info;
