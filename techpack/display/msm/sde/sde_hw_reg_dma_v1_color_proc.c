@@ -2341,7 +2341,7 @@ static int reg_dmav1_setup_vig_igc_common(struct sde_hw_reg_dma_ops *dma_ops,
 	lut_sel = (reg >> 9) & BIT(0);
 	/* select LUT table (0 or 1) when 1D LUT is in active mode */
 	if (lut_enable)
-		lut_sel = (~lut_sel) && BIT(0);
+		lut_sel = (~lut_sel) & BIT(0);
 
 	addr[0] = igc_lut->c0;
 	addr[1] = igc_lut->c1;
