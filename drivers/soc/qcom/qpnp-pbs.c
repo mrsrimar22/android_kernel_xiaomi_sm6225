@@ -102,6 +102,7 @@ static int qpnp_pbs_wait_for_ack(struct qpnp_pbs *pbs, u8 bit_pos)
 {
 	int rc = 0;
 	u16 retries = 2000, dly = 1000;
+	bool acked = false;
 	u8 val;
 
 	while (retries--) {
@@ -131,13 +132,14 @@ static int qpnp_pbs_wait_for_ack(struct qpnp_pbs *pbs, u8 bit_pos)
 		if (val & BIT(bit_pos)) {
 			pr_debug("PBS sequence for bit %d executed!\n",
 						 bit_pos);
+			acked = true;
 			break;
 		}
 
 		usleep_range(dly, dly + 100);
 	}
 
-	if (!retries) {
+	if (!acked) {
 		pr_err("Timeout for PBS ACK/NACK for bit %d\n", bit_pos);
 		return -ETIMEDOUT;
 	}
