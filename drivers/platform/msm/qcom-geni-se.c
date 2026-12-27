@@ -1088,7 +1088,9 @@ int geni_se_resources_init(struct se_geni_rsc *rsc,
 				GENI_SE_ERR(geni_se_dev->log_ctx,
 					false, NULL,
 				"%s: Error creating bus client\n", __func__);
-				return (int)PTR_ERR(geni_se_dev->bus_bw);
+				return geni_se_dev->bus_bw ?
+					(int)PTR_ERR(geni_se_dev->bus_bw) :
+					-ENOMEM;
 			}
 		}
 		rsc->ab = ab;
