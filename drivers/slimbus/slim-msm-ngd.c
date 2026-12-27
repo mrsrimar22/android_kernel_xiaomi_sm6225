@@ -1067,7 +1067,7 @@ static int ngd_xferandwait_ack(struct slim_controller *ctrl,
 		if (!timeout)
 			ret = -ETIMEDOUT;
 		else
-			ret = txn->ec;
+			ret = txn->ec ? txn->ec : dev->err;
 	}
 
 	if (ret) {
@@ -1379,7 +1379,7 @@ static void ngd_slim_rx(struct msm_slim_ctrl *dev, u8 *buf)
 		if (!(buf[4] & MSM_SAT_SUCCSS)) {
 			SLIM_WARN(dev, "TID:%d, NACK code:0x%x\n", (int)buf[3],
 						buf[4]);
-			txn->ec = -EIO;
+			dev->err = -EIO;
 		}
 		dev->ctrl.txnt[buf[3]] = NULL;
 		complete(txn->comp);
