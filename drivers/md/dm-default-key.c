@@ -191,7 +191,7 @@ static int default_key_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 	char dummy;
 	int err;
 	int __argc;
-	char *_argv[10];
+	char *_argv[11];
 	bool is_legacy = false;
 
 	if (argc >= 4 && !strcmp(argv[0], "AES-256-XTS")) {
@@ -201,7 +201,7 @@ static int default_key_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 		_argv[__argc++] = "0";
 		_argv[__argc++] = argv[2];
 		_argv[__argc++] = argv[3];
-		if (argc > 4)
+		if (argc > 5)
 			_argv[__argc++] = "4";
 		else
 			_argv[__argc++] = "3";
@@ -209,7 +209,7 @@ static int default_key_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 		_argv[__argc++] = "allow_discards";
 		_argv[__argc++] = "sector_size:4096";
 		_argv[__argc++] = "iv_large_sectors";
-		if (argc > 4)
+		if (argc > 5)
 			_argv[__argc++] = argv[5];
 
 		_argv[__argc] = NULL;
