@@ -418,11 +418,12 @@ EXPORT_SYMBOL(create_ramdump_device);
 void destroy_ramdump_device(void *dev)
 {
 	struct ramdump_device *rd_dev = dev;
-	int minor = MINOR(rd_dev->cdev.dev);
+	int minor;
 
 	if (IS_ERR_OR_NULL(rd_dev))
 		return;
 
+	minor = MINOR(rd_dev->cdev.dev);
 	cdev_del(&rd_dev->cdev);
 	device_unregister(rd_dev->dev);
 	cleanup_srcu_struct(&rd_dev->rd_srcu);
