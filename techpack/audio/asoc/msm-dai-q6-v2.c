@@ -7131,6 +7131,7 @@ static int msm_dai_q6_meta_mi2s_dev_probe(struct platform_device *pdev)
 		MAX_NUM_I2S_META_PORT_MEMBER_PORTS) {
 		dev_err(&pdev->dev, "%s: num-members %d too large from DT file\n",
 			__func__, meta_mi2s_pdata->num_member_ports);
+		rc = -EINVAL;
 		goto free_pdata;
 	}
 

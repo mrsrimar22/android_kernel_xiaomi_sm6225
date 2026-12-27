@@ -1343,6 +1343,7 @@ static int voice_destroy_mvm_cvs_session(struct voice_data *v)
 		if (!ret) {
 			pr_err("%s: wait event timeout\n", __func__);
 
+			ret = -ETIMEDOUT;
 			goto fail;
 		}
 		if (v->async_err > 0) {
@@ -2307,6 +2308,7 @@ static int voice_config_cvs_vocoder(struct voice_data *v)
 	if (!ret) {
 		pr_err("%s: wait_event timeout\n", __func__);
 
+		ret = -ETIMEDOUT;
 		goto fail;
 	}
 	if (v->async_err > 0) {
@@ -3613,6 +3615,7 @@ static int voice_map_memory_physical_cmd(struct voice_data *v,
 	if (!ret) {
 		pr_err("%s: Command timeout\n", __func__);
 
+		ret = -ETIMEDOUT;
 		goto fail;
 	}
 	if (v->async_err > 0) {
@@ -5796,6 +5799,7 @@ static int voice_cvs_start_record(struct voice_data *v, uint32_t rec_mode,
 		if (!ret) {
 			pr_err("%s: wait_event timeout\n", __func__);
 
+			ret = -ETIMEDOUT;
 			goto fail;
 		}
 		if (v->async_err > 0) {
@@ -5865,6 +5869,7 @@ static int voice_cvs_stop_record(struct voice_data *v)
 		if (!ret) {
 			pr_err("%s: wait_event timeout\n", __func__);
 
+			ret = -ETIMEDOUT;
 			goto fail;
 		}
 		if (v->async_err > 0) {
@@ -6087,6 +6092,7 @@ static int voice_cvs_start_playback(struct voice_data *v)
 		if (!ret) {
 			pr_err("%s: wait_event timeout\n", __func__);
 
+			ret = -ETIMEDOUT;
 			goto fail;
 		}
 		if (v->async_err > 0) {
@@ -6161,6 +6167,7 @@ static int voice_cvs_stop_playback(struct voice_data *v)
 		if (!ret) {
 			pr_err("%s: wait_event timeout\n", __func__);
 
+			ret = -ETIMEDOUT;
 			goto fail;
 		}
 		if (v->async_err > 0) {

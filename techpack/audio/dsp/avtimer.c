@@ -496,6 +496,7 @@ static int dev_avtimer_probe(struct platform_device *pdev)
 	if (!avtimer.p_avtimer_msw) {
 		dev_err(&pdev->dev, "%s: ioremap failed for msb avtimer register",
 			__func__);
+		result = -ENOMEM;
 		goto unmap;
 	}
 	avtimer.num_retries = Q6_READY_MAX_RETRIES;

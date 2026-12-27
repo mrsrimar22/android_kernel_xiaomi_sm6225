@@ -2851,6 +2851,7 @@ static int swrm_probe(struct platform_device *pdev)
 		if (swrm->irq < 0) {
 			dev_err(swrm->dev, "%s() error getting irq hdle: %d\n",
 					__func__, swrm->irq);
+			ret = swrm->irq;
 			goto err_irq_fail;
 		}
 
