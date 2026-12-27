@@ -454,7 +454,7 @@ static void *add_service_notif(const char *service_path, int instance_id,
 {
 	struct service_notif_info *service_notif;
 	struct qmi_client_info *tmp, *qmi_data;
-	long int rc;
+	int rc;
 	char subsys[SERVREG_NOTIF_NAME_LENGTH];
 
 	rc = find_subsys(service_path, subsys);
@@ -529,14 +529,19 @@ static void *add_service_notif(const char *service_path, int instance_id,
 			&server_ops,
 			qmi_indication_handler);
 	if (rc < 0) {
-		pr_err("Service Notifier qmi handle init failed rc:%ld\n", rc);
+		pr_err("Service Notifier qmi handle init failed rc:%d\n", rc);
 		goto exit;
 	}
 
-	qmi_add_lookup(&qmi_data->clnt_handle,
-			SERVREG_NOTIF_SERVICE_ID,
-			SERVREG_NOTIF_SERVICE_VERS_V01,
-			instance_id);
+	rc = qmi_add_lookup(&qmi_data->clnt_handle,
+			   SERVREG_NOTIF_SERVICE_ID,
+			   SERVREG_NOTIF_SERVICE_VERS_V01,
+			   instance_id);
+	if (rc < 0) {
+		pr_err("Service Notifier qmi add lookup failed rc:%d\n", rc);
+		qmi_handle_release(&qmi_data->clnt_handle);
+		goto exit;
+	}
 
 	qmi_data->ssr_notifier.notifier_call = ssr_event_notify;
 	qmi_data->ssr_handle = subsys_notif_register_notifier(subsys,
