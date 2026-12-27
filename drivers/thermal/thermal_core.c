@@ -1659,8 +1659,6 @@ static int __init thermal_init(void)
 {
 	int result;
 
-	mutex_init(&poweroff_lock);
-
 	result = thermal_register_governors();
 	if (result)
 		goto error;
@@ -1687,9 +1685,6 @@ unregister_governors:
 error:
 	ida_destroy(&thermal_tz_ida);
 	ida_destroy(&thermal_cdev_ida);
-	mutex_destroy(&thermal_list_lock);
-	mutex_destroy(&thermal_governor_lock);
-	mutex_destroy(&poweroff_lock);
 	return result;
 }
 
@@ -1702,8 +1697,6 @@ static void thermal_exit(void)
 	thermal_unregister_governors();
 	ida_destroy(&thermal_tz_ida);
 	ida_destroy(&thermal_cdev_ida);
-	mutex_destroy(&thermal_list_lock);
-	mutex_destroy(&thermal_governor_lock);
 }
 
 static int __init thermal_netlink_init(void)
