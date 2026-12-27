@@ -642,7 +642,7 @@ static int msm_eud_probe(struct platform_device *pdev)
 		enable = 1;
 
 	ret = uart_add_one_port(&eud_uart_driver, port);
-	if (!ret) {
+	if (ret) {
 		dev_err(chip->dev, "failed to add uart port!\n");
 		goto error;
 	}
