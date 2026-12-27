@@ -3405,6 +3405,7 @@ static int msm_geni_serial_probe(struct platform_device *pdev)
 {
 	int ret = 0;
 	int line;
+	int irq;
 	struct msm_geni_serial_port *dev_port;
 	struct uart_port *uport;
 	struct resource *res;
@@ -3444,10 +3445,10 @@ static int msm_geni_serial_probe(struct platform_device *pdev)
 	is_console = (drv->cons ? true : false);
 	dev_port = get_port_from_line(line, is_console);
 	if (IS_ERR_OR_NULL(dev_port)) {
-		ret = PTR_ERR(dev_port);
+		ret = dev_port ? PTR_ERR(dev_port) : -ENODEV;
 		dev_err(&pdev->dev, "Invalid line %d(%d)\n",
 					line, ret);
-		goto exit_geni_serial_probe;
+		return ret;
 	}
 	dev_port->is_console = is_console;
 
@@ -3464,13 +3465,13 @@ static int msm_geni_serial_probe(struct platform_device *pdev)
 	wrapper_ph_node = of_parse_phandle(pdev->dev.of_node,
 					"qcom,wrapper-core", 0);
 	if (IS_ERR_OR_NULL(wrapper_ph_node)) {
-		ret = PTR_ERR(wrapper_ph_node);
+		ret = wrapper_ph_node ? PTR_ERR(wrapper_ph_node) : -ENODEV;
 		goto exit_geni_serial_probe;
 	}
 	wrapper_pdev = of_find_device_by_node(wrapper_ph_node);
 	of_node_put(wrapper_ph_node);
 	if (IS_ERR_OR_NULL(wrapper_pdev)) {
-		ret = PTR_ERR(wrapper_pdev);
+		ret = wrapper_pdev ? PTR_ERR(wrapper_pdev) : -ENODEV;
 		goto exit_geni_serial_probe;
 	}
 	dev_port->wrapper_dev = &wrapper_pdev->dev;
@@ -3619,12 +3620,13 @@ static int msm_geni_serial_probe(struct platform_device *pdev)
 	init_completion(&dev_port->s_cmd_timeout);
 
 	init_completion(&dev_port->wakeup_comp);
-	uport->irq = platform_get_irq(pdev, 0);
-	if (uport->irq < 0) {
-		ret = uport->irq;
+	irq = platform_get_irq(pdev, 0);
+	if (irq < 0) {
+		ret = irq;
 		dev_err(&pdev->dev, "Failed to get IRQ %d\n", ret);
 		goto exit_wakeup_unregister;
 	}
+	uport->irq = irq;
 
 	dev_port->name = devm_kasprintf(uport->dev, GFP_KERNEL,
 					"msm_serial_geni%d", uport->line);
@@ -3646,7 +3648,7 @@ static int msm_geni_serial_probe(struct platform_device *pdev)
 	} else {
 		dev_port->handle_rx = handle_rx_hs;
 		dev_port->rx_fifo = devm_kzalloc(uport->dev,
-				sizeof(dev_port->rx_fifo_depth * sizeof(u32)),
+				dev_port->rx_fifo_depth * sizeof(u32),
 								GFP_KERNEL);
 
 		pm_runtime_set_suspended(&pdev->dev);
@@ -3680,6 +3682,7 @@ static int msm_geni_serial_probe(struct platform_device *pdev)
 						"geni_serial_dump_wq");
 		if (!dev_port->qwork) {
 			dev_err(&pdev->dev, "cannot create workqueue\n");
+			ret = -ENOMEM;
 			goto exit_wakeup_unregister;
 		}
 		INIT_WORK(&dev_port->work, msm_geni_serial_worker);
@@ -3711,7 +3714,9 @@ exit_wakeup_unregister:
 	if (!is_console)
 		wakeup_source_unregister(dev_port->geni_wake);
 exit_geni_serial_probe:
-	IPC_LOG_MSG(dev_port->ipc_log_misc, "%s: ret:%d\n", __func__, ret);
+	if (!IS_ERR_OR_NULL(dev_port))
+		IPC_LOG_MSG(dev_port->ipc_log_misc, "%s: ret:%d\n",
+			    __func__, ret);
 	return ret;
 }
 
