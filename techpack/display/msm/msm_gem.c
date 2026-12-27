@@ -450,6 +450,7 @@ int msm_gem_get_iova(struct drm_gem_object *obj,
 			if (IS_ERR(obj->import_attach)) {
 				DRM_ERROR("dma_buf_attach failure, err=%ld\n",
 						PTR_ERR(obj->import_attach));
+				ret = PTR_ERR(obj->import_attach);
 				goto unlock;
 			}
 			msm_obj->obj_dirty = false;

@@ -923,7 +923,7 @@ static int sde_mdp_map_buffer(struct sde_mdp_img_data *data, bool rotator,
 		if (IS_ERR_OR_NULL(sgt) ||
 				IS_ERR_OR_NULL(sgt->sgl)) {
 			SDEROT_ERR("Failed to map attachment\n");
-			ret = PTR_ERR(sgt);
+			ret = IS_ERR(sgt) ? PTR_ERR(sgt) : -ENOMEM;
 			goto err_detach;
 		}
 		data->srcp_table = sgt;

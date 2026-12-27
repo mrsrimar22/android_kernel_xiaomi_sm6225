@@ -294,7 +294,7 @@ static int mdss_pll_util_parse_dt_dfps(struct platform_device *pdev,
 
 	pnode = of_parse_phandle(pdev->dev.of_node, "memory-region", 0);
 	if (IS_ERR_OR_NULL(pnode)) {
-		rc = PTR_ERR(pnode);
+		rc = pnode ? PTR_ERR(pnode) : -ENODEV;
 		goto pnode_err;
 	}
 
@@ -323,8 +323,8 @@ static int mdss_pll_util_parse_dt_dfps(struct platform_device *pdev,
 	}
 
 	pll_res->dfps = kzalloc(sizeof(struct dfps_info), GFP_KERNEL);
-	if (IS_ERR_OR_NULL(pll_res->dfps)) {
-		rc = PTR_ERR(pll_res->dfps);
+	if (!pll_res->dfps) {
+		rc = -ENOMEM;
 		pr_err("couldn't allocate dfps kernel memory\n");
 		goto addr_err;
 	}

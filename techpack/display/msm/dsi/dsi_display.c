@@ -5948,7 +5948,7 @@ int dsi_display_drm_ext_bridge_init(struct dsi_display *display,
 
 		ext_bridge = of_drm_find_bridge(ext_bridge_info->node_of);
 		if (IS_ERR_OR_NULL(ext_bridge)) {
-			rc = PTR_ERR(ext_bridge);
+			rc = ext_bridge ? PTR_ERR(ext_bridge) : -EPROBE_DEFER;
 			DSI_ERR("failed to find ext bridge\n");
 			goto error;
 		}

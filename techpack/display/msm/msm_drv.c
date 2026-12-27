@@ -939,6 +939,7 @@ static int msm_drm_init(struct device *dev, struct drm_driver *drv)
 	kms = _msm_drm_init_helper(priv, ddev, dev, pdev);
 	if (IS_ERR_OR_NULL(kms)) {
 		dev_err(dev, "msm_drm_init_helper failed\n");
+		ret = kms ? PTR_ERR(kms) : -ENOMEM;
 		goto fail;
 	}
 

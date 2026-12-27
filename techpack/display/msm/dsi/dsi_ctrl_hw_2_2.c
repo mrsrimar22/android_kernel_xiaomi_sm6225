@@ -149,7 +149,7 @@ int dsi_ctrl_hw_22_map_mdp_regs(struct platform_device *pdev,
 		if (IS_ERR_OR_NULL(ptr)) {
 			DSI_CTRL_HW_ERR(ctrl,
 				"MDP TE LINE COUNT address not found\n");
-			rc = PTR_ERR(ptr);
+			rc = ptr ? PTR_ERR(ptr) : -ENOMEM;
 			return rc;
 		}
 
@@ -157,7 +157,7 @@ int dsi_ctrl_hw_22_map_mdp_regs(struct platform_device *pdev,
 		if (IS_ERR_OR_NULL(ptr1)) {
 			DSI_CTRL_HW_ERR(ctrl,
 				"MDP TE LINE COUNT address not found\n");
-			rc = PTR_ERR(ptr1);
+			rc = ptr1 ? PTR_ERR(ptr1) : -ENOMEM;
 			return rc;
 		}
 	}
