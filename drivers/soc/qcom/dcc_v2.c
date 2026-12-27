@@ -1709,7 +1709,7 @@ static int dcc_dt_parse(struct dcc_drvdata *drvdata, struct device_node *np)
 
 	if (curr_link_list >= drvdata->nr_link_list) {
 		dev_err(drvdata->dev, "List configuration failed.\n");
-		return ret;
+		return -EINVAL;
 	}
 	drvdata->curr_list = curr_link_list;
 
