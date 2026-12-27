@@ -235,13 +235,15 @@ static int mdss_pll_util_parse_dt_clock(struct platform_device *pdev,
 	struct dss_module_power *mp = &pll_res->mp;
 	const char *clock_name;
 	u32 clock_rate;
+	int num_clk;
 
-	mp->num_clk = of_property_count_strings(pdev->dev.of_node,
+	num_clk = of_property_count_strings(pdev->dev.of_node,
 							"clock-names");
-	if (mp->num_clk <= 0) {
+	if (num_clk <= 0) {
 		pr_err("clocks are not defined\n");
 		goto clk_err;
 	}
+	mp->num_clk = num_clk;
 
 	mp->clk_config = devm_kzalloc(&pdev->dev,
 			sizeof(struct dss_clk) * mp->num_clk, GFP_KERNEL);
