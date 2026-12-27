@@ -2077,7 +2077,7 @@ int voc_set_pp_enable(uint32_t session_id,
 int voc_get_pp_enable(uint32_t session_id,
 		      struct module_instance_info mod_inst_info);
 int voc_set_hd_enable(uint32_t session_id, uint32_t enable);
-uint8_t voc_get_tty_mode(uint32_t session_id);
+int voc_get_tty_mode(uint32_t session_id);
 int voc_set_tty_mode(uint32_t session_id, uint8_t tty_mode);
 int voc_start_voice_call(uint32_t session_id);
 int voc_end_voice_call(uint32_t session_id);

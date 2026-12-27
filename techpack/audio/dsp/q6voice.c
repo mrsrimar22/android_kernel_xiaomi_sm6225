@@ -6524,7 +6524,7 @@ EXPORT_SYMBOL(voc_set_tty_mode);
  *
  * Returns 0 on success or error on failure
  */
-uint8_t voc_get_tty_mode(uint32_t session_id)
+int voc_get_tty_mode(uint32_t session_id)
 {
 	struct voice_data *v = voice_get_session(session_id);
 	int ret = 0;

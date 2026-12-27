@@ -66,7 +66,7 @@ do {                                                    \
 		(mbhc->wcd_mbhc_regs[function].mask)) >> \
 		(mbhc->wcd_mbhc_regs[function].offset)); \
 	} else {                                         \
-		val = -EINVAL;                           \
+		val = 0;                                 \
 	}                                                \
 } while (0)
 
