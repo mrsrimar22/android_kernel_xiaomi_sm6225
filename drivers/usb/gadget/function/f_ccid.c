@@ -603,6 +603,7 @@ static int ccid_function_bind(struct usb_configuration *c,
 	if (IS_ERR(ccid_dev->notify_req)) {
 		pr_err("%s: unable to allocate memory for notify req\n",
 				__func__);
+		ret = PTR_ERR(ccid_dev->notify_req);
 		goto notify_alloc_fail;
 	}
 	ccid_dev->notify_req->complete = ccid_notify_complete;
