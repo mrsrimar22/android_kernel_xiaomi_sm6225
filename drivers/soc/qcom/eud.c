@@ -633,6 +633,7 @@ static int msm_eud_probe(struct platform_device *pdev)
 		} else {
 			dev_err(chip->dev,
 				"Failed to get resource for tcsr check!\n");
+			ret = -ENODEV;
 			goto error;
 		}
 	}
