@@ -1096,6 +1096,7 @@ static int l2_cache_pmu_probe_cluster(struct device *parent,
 		pr_err(L2_COUNTERS_BUG
 			"Failed to get valid irq for cluster %u\n",
 			fw_cluster_id);
+		ret = irq;
 		goto err_put_dev;
 	}
 
