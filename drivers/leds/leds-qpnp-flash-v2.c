@@ -3219,6 +3219,8 @@ static int qpnp_flash_led_probe(struct platform_device *pdev)
 					     qpnp_flash_leds_prepare);
 	if (rc < 0) {
 		pr_err("Failed to register flash_led_prepare, rc=%d\n", rc);
+		i = led->num_snodes - 1;
+		j = ARRAY_SIZE(qpnp_flash_led_attrs);
 		goto sysfs_fail;
 	}
 
@@ -3227,9 +3229,11 @@ static int qpnp_flash_led_probe(struct platform_device *pdev)
 	return 0;
 
 sysfs_fail:
-	for (--j; j >= 0; j--)
-		sysfs_remove_file(&led->snode[i].cdev.dev->kobj,
-				&qpnp_flash_led_attrs[j].attr);
+	if (i >= 0) {
+		for (--j; j >= 0; j--)
+			sysfs_remove_file(&led->snode[i].cdev.dev->kobj,
+					&qpnp_flash_led_attrs[j].attr);
+	}
 
 	for (--i; i >= 0; i--) {
 		for (j = 0; j < ARRAY_SIZE(qpnp_flash_led_attrs); j++)
