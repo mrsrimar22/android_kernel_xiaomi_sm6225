@@ -485,7 +485,7 @@ bool dsi_ctrl_validate_host_state(struct dsi_ctrl *dsi_ctrl)
 
 	if (!state) {
 		DSI_CTRL_ERR(dsi_ctrl, "Invalid host state for DSI controller\n");
-		return -EINVAL;
+		return false;
 	}
 
 	if (!state->host_initialized)
