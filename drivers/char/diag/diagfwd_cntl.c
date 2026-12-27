@@ -28,7 +28,7 @@ static void diag_mask_update_work_fn(struct work_struct *work)
 {
 	uint8_t peripheral;
 
-	for (peripheral = 0; peripheral <= NUM_PERIPHERALS; peripheral++) {
+	for (peripheral = 0; peripheral < NUM_PERIPHERALS; peripheral++) {
 		if (!(driver->mask_update & PERIPHERAL_MASK(peripheral)))
 			continue;
 		diag_send_updates_peripheral(peripheral);
@@ -105,7 +105,7 @@ void diag_notify_md_client(uint8_t proc, uint8_t peripheral, int data)
 	struct pid *pid_struct;
 	struct task_struct *result;
 
-	if (peripheral > NUM_PERIPHERALS)
+	if (peripheral >= NUM_PERIPHERALS)
 		return;
 
 	if (driver->logging_mode[proc] != DIAG_MEMORY_DEVICE_MODE)
@@ -327,7 +327,7 @@ static void diag_close_transport_work_fn(struct work_struct *work)
 	uint8_t peripheral;
 
 	mutex_lock(&driver->cntl_lock);
-	for (peripheral = 0; peripheral <= NUM_PERIPHERALS; peripheral++) {
+	for (peripheral = 0; peripheral < NUM_PERIPHERALS; peripheral++) {
 		if (!(driver->close_transport & PERIPHERAL_MASK(peripheral)))
 			continue;
 		driver->close_transport ^= PERIPHERAL_MASK(peripheral);
@@ -478,8 +478,9 @@ static void process_log_range_report(uint8_t *buf, uint32_t len,
 	struct diag_ctrl_log_range_report *header = NULL;
 	struct diag_ctrl_log_range *log_range = NULL;
 	struct diag_log_mask_t *mask_ptr = NULL;
+	uint32_t min_len = header_len - sizeof(struct diag_ctrl_pkt_header_t);
 
-	if (!buf || peripheral >= NUM_PERIPHERALS || len < 0)
+	if (!buf || peripheral >= NUM_PERIPHERALS || len < min_len)
 		return;
 
 	header = (struct diag_ctrl_log_range_report *)ptr;
@@ -1246,7 +1247,7 @@ void diag_real_time_work_fn(struct work_struct *work)
 		if (peripheral == APPS_DATA)
 			continue;
 
-		if (peripheral > NUM_PERIPHERALS)
+		if (peripheral >= NUM_PERIPHERALS)
 			peripheral = diag_search_peripheral_by_pd(i);
 
 		if (peripheral < 0 || peripheral >= NUM_PERIPHERALS)

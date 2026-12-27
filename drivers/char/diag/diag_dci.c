@@ -1000,7 +1000,8 @@ void extract_dci_pkt_rsp(unsigned char *buf, int len, int data_source,
 	int tag;
 	struct diag_dci_client_tbl *entry = NULL;
 	void *temp_buf = NULL;
-	uint8_t dci_cmd_code, cmd_code_len, delete_flag = 0;
+	uint8_t dci_cmd_code, cmd_code_len;
+	int delete_flag = 0;
 	uint32_t rsp_len = 0;
 	struct diag_dci_buffer_t *rsp_buf = NULL;
 	struct dci_pkt_req_entry_t *req_entry = NULL;
