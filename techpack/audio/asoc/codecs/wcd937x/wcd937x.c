@@ -2956,6 +2956,7 @@ struct wcd937x_pdata *wcd937x_populate_dt_data(struct device *dev)
 		dev_err(dev, "%s: Looking up %s property in node %s failed\n",
 				__func__, "qcom,wcd-rst-gpio-node",
 				dev->of_node->full_name);
+		kfree(pdata);
 		return NULL;
 	}
 
@@ -2965,6 +2966,7 @@ struct wcd937x_pdata *wcd937x_populate_dt_data(struct device *dev)
 	if (!pdata->regulator || (pdata->num_supplies <= 0)) {
 		dev_err(dev, "%s: no power supplies defined for codec\n",
 			__func__);
+		kfree(pdata);
 		return NULL;
 	}
 
