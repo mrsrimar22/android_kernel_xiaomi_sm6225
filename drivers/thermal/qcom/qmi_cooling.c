@@ -601,7 +601,8 @@ static int qmi_device_probe(struct platform_device *pdev)
 
 	if (!tmd_instances || !tmd_inst_cnt) {
 		dev_err(dev, "Empty tmd instances\n");
-		return -EINVAL;
+		ret = -EINVAL;
+		goto probe_err;
 	}
 
 	for (; idx < tmd_inst_cnt; idx++) {

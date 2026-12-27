@@ -674,7 +674,8 @@ static int qmi_sens_device_probe(struct platform_device *pdev)
 
 	if (!ts_instances || !ts_inst_cnt) {
 		dev_err(dev, "Empty ts instances\n");
-		return -EINVAL;
+		ret = -EINVAL;
+		goto probe_err;
 	}
 
 	for (; idx < ts_inst_cnt; idx++) {
