@@ -4,6 +4,7 @@
  */
 
 #include <linux/module.h>
+#include <linux/notifier.h>
 #include <linux/slab.h>
 #include <soc/qcom/subsystem_notif.h>
 #include <soc/qcom/service-notifier.h>
@@ -44,7 +45,7 @@ struct service_info {
 	/* Used to determine when to register and deregister service */
 	int                             num_of_clients;
 	/* List of all clients registered to the service and domain */
-	struct srcu_notifier_head       client_nb_list;
+	struct blocking_notifier_head   client_nb_list;
 };
 
 static int audio_notifer_ssr_adsp_cb(struct notifier_block *this,
@@ -260,7 +261,7 @@ static int audio_notifer_reg_client_service(struct client_data *client_data,
 	}
 
 	client_data->service = service;
-	srcu_notifier_chain_register(
+	blocking_notifier_chain_register(
 		&service_data[service][domain].client_nb_list,
 		client_data->nb);
 	service_data[service][domain].num_of_clients++;
@@ -360,10 +361,10 @@ static int audio_notifer_dereg_client(struct client_data *client_data)
 		goto done;
 	}
 
-	ret = srcu_notifier_chain_unregister(&service_data[service][domain].client_nb_list,
+	ret = blocking_notifier_chain_unregister(&service_data[service][domain].client_nb_list,
 				client_data->nb);
 	if (ret < 0) {
-		pr_err("%s: srcu_notifier_chain_unregister failed, ret %d\n",
+		pr_err("%s: blocking_notifier_chain_unregister failed, ret %d\n",
 			__func__, ret);
 		goto done;
 	}
@@ -458,10 +459,10 @@ static int audio_notifer_service_cb(unsigned long opcode,
 	mutex_lock(&notifier_mutex);
 
 	service_data[service][domain].state = notifier_opcode;
-	ret = srcu_notifier_call_chain(&service_data[service][domain].client_nb_list,
+	ret = blocking_notifier_call_chain(&service_data[service][domain].client_nb_list,
 				notifier_opcode, &data);
 	if (ret < 0)
-		pr_err("%s: srcu_notifier_call_chain returned %d, service %s, opcode 0x%lx\n",
+		pr_err("%s: blocking_notifier_call_chain returned %d, service %s, opcode 0x%lx\n",
 			__func__, ret, service_data[service][domain].name,
 			notifier_opcode);
 
@@ -584,7 +585,7 @@ static int __init audio_notifier_subsys_init(void)
 			if (service_data[i][j].state <= NO_SERVICE)
 				continue;
 
-			srcu_init_notifier_head(
+			BLOCKING_INIT_NOTIFIER_HEAD(
 				&service_data[i][j].client_nb_list);
 		}
 	}
