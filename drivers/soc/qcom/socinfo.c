@@ -768,7 +768,7 @@ EXPORT_SYMBOL(socinfo_get_pcode);
 char *socinfo_get_partinfo_details(unsigned int part_id)
 {
 	if (socinfo_format < SOCINFO_VERSION(0, 16) ||
-			part_id > SOCINFO_PART_MAX_PARTTYPE)
+			part_id >= SOCINFO_PART_MAX_PARTTYPE)
 		return NULL;
 
 	return partinfo[part_id].part_name;
@@ -798,8 +798,11 @@ void socinfo_enumerate_partinfo_details(void)
 	ptr += partinfo_array_offset;
 	for (i = 0; i < nnum_partname_mapping; i++) {
 		part_type = get_unaligned_le32(ptr);
-		if (part_type > SOCINFO_PART_MAX_PARTTYPE)
+		if (part_type >= SOCINFO_PART_MAX_PARTTYPE) {
 			pr_warn("socinfo: part type mismatch\n");
+			ptr += sizeof(u32) + PART_NAME_MAX + sizeof(u32);
+			continue;
+		}
 
 		partinfo[part_type].part_type = part_type;
 		ptr += sizeof(u32);
