@@ -65,7 +65,7 @@
 struct service_notif_info {
 	char service_path[SERVREG_NOTIF_NAME_LENGTH];
 	int instance_id;
-	struct srcu_notifier_head service_notif_rcvr_list;
+	struct blocking_notifier_head service_notif_rcvr_list;
 	struct list_head list;
 	int curr_state;
 };
@@ -132,7 +132,7 @@ static int service_notif_queue_notification(struct service_notif_info
 	if (service_notif->curr_state == notif_type)
 		return 0;
 
-	ret = srcu_notifier_call_chain(&service_notif->service_notif_rcvr_list,
+	ret = blocking_notifier_call_chain(&service_notif->service_notif_rcvr_list,
 							notif_type, info);
 	return ret;
 }
@@ -555,7 +555,7 @@ static void *add_service_notif(const char *service_path, int instance_id,
 	mutex_unlock(&qmi_list_lock);
 
 add_service_list:
-	srcu_init_notifier_head(&service_notif->service_notif_rcvr_list);
+	BLOCKING_INIT_NOTIFIER_HEAD(&service_notif->service_notif_rcvr_list);
 
 	mutex_lock(&service_list_lock);
 	INIT_LIST_HEAD(&service_notif->list);
@@ -686,7 +686,7 @@ void *service_notif_register_notifier(const char *service_path, int instance_id,
 			goto exit;
 	}
 
-	ret = srcu_notifier_chain_register(
+	ret = blocking_notifier_chain_register(
 				&service_notif->service_notif_rcvr_list, nb);
 	*curr_state = service_notif->curr_state;
 	if (ret < 0)
@@ -715,7 +715,7 @@ int service_notif_unregister_notifier(void *service_notif_handle,
 	if (service_notif < 0)
 		return -EINVAL;
 
-	return srcu_notifier_chain_unregister(
+	return blocking_notifier_chain_unregister(
 				&service_notif->service_notif_rcvr_list, nb);
 }
 EXPORT_SYMBOL(service_notif_unregister_notifier);

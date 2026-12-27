@@ -32,13 +32,14 @@
  */
 struct subsys_early_notif_info {
 	spinlock_t cb_lock;
+
 	void (*early_notif_cb[NUM_EARLY_NOTIFS])(void *);
 	void *data[NUM_EARLY_NOTIFS];
 };
 
 struct subsys_notif_info {
 	char name[50];
-	struct srcu_notifier_head subsys_notif_rcvr_list;
+	struct blocking_notifier_head subsys_notif_rcvr_list;
 	struct subsys_early_notif_info early_notif_info;
 	struct list_head list;
 };
@@ -82,7 +83,7 @@ void *subsys_notif_register_notifier(
 			return ERR_PTR(-EINVAL);
 	}
 
-	ret = srcu_notifier_chain_register(
+	ret = blocking_notifier_chain_register(
 		&subsys->subsys_notif_rcvr_list, nb);
 
 	if (ret < 0)
@@ -102,7 +103,7 @@ int subsys_notif_unregister_notifier(void *subsys_handle,
 	if (!subsys)
 		return -EINVAL;
 
-	ret = srcu_notifier_chain_unregister(
+	ret = blocking_notifier_chain_unregister(
 		&subsys->subsys_notif_rcvr_list, nb);
 
 	return ret;
@@ -233,7 +234,7 @@ void *subsys_notif_add_subsys(const char *subsys_name)
 
 	strlcpy(subsys->name, subsys_name, ARRAY_SIZE(subsys->name));
 
-	srcu_init_notifier_head(&subsys->subsys_notif_rcvr_list);
+	BLOCKING_INIT_NOTIFIER_HEAD(&subsys->subsys_notif_rcvr_list);
 
 	memset(&subsys->early_notif_info, 0, sizeof(struct
 						    subsys_early_notif_info));
@@ -267,7 +268,7 @@ int subsys_notif_queue_notification(void *subsys_handle,
 	if (notif_type < 0 || notif_type >= SUBSYS_NOTIF_TYPE_COUNT)
 		return -EINVAL;
 
-	return srcu_notifier_call_chain(&subsys->subsys_notif_rcvr_list,
+	return blocking_notifier_call_chain(&subsys->subsys_notif_rcvr_list,
 				       notif_type, data);
 }
 EXPORT_SYMBOL(subsys_notif_queue_notification);
