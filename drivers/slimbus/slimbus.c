@@ -529,8 +529,10 @@ static int slim_register_controller(struct slim_controller *ctrl)
 
 	INIT_LIST_HEAD(&ctrl->devs);
 	ctrl->wq = create_singlethread_workqueue(dev_name(&ctrl->dev));
-	if (!ctrl->wq)
+	if (!ctrl->wq) {
+		ret = -ENOMEM;
 		goto err_workq_failed;
+	}
 
 	return 0;
 
@@ -1077,8 +1079,10 @@ int slim_xfer_msg(struct slim_controller *ctrl, struct slim_device *sbdev,
 	if (msg->comp && rbuf) {
 		txn = kmalloc(sizeof(struct slim_msg_txn),
 						GFP_KERNEL);
-		if (IS_ERR_OR_NULL(txn))
-			return PTR_ERR(txn);
+		if (!txn) {
+			ret = -ENOMEM;
+			goto xfer_err;
+		}
 		*txn = txn_stack;
 		txn->async = true;
 		txn->comp = msg->comp;
