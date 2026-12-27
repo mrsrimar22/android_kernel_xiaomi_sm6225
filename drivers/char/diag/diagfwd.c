@@ -1691,6 +1691,8 @@ void diag_md_hdlc_reset_timer_func(struct timer_list *tlist)
 		hdlc_reset_work->pid = session_info->pid;
 		queue_work(driver->diag_wq, &(hdlc_reset_work->work));
 		queue_work(driver->diag_wq, &(driver->update_md_clients));
+	} else {
+		kfree(hdlc_reset_work);
 	}
 	hdlc_timer_in_progress = 0;
 }

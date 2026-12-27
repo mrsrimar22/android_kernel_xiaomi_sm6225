@@ -661,14 +661,17 @@ static void diag_rpmsg_notify_rx_work_fn(struct work_struct *work)
 						struct rx_buff_list, list);
 
 		if (!rx_item) {
-			err_flag = 1;
-			goto err_handling;
+			spin_unlock_irqrestore(&read_work_struct->rx_lock, flags);
+			goto end;
 		}
 
 		rpmsg_info = rx_item->rpmsg_info;
 		if (!rpmsg_info) {
-			err_flag = 1;
-			goto err_handling;
+			list_del(&rx_item->list);
+			spin_unlock_irqrestore(&read_work_struct->rx_lock, flags);
+			kfree(rx_item->rpmsg_rx_buf);
+			kfree(rx_item);
+			goto end;
 		}
 
 		fwd_info = rpmsg_info->fwd_ctxt;
