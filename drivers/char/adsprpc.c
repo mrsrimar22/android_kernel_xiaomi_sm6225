@@ -980,7 +980,7 @@ static int fastrpc_mmap_create(struct fastrpc_file *fl, int fd,
 {
 	struct fastrpc_apps *me = &gfa;
 	struct fastrpc_session_ctx *sess;
-	struct fastrpc_apps *apps = fl->apps;
+	struct fastrpc_apps *apps;
 	int cid = -1;
 	struct fastrpc_channel_ctx *chan = NULL;
 	struct fastrpc_mmap *map = NULL;
@@ -994,6 +994,7 @@ static int fastrpc_mmap_create(struct fastrpc_file *fl, int fd,
 		err = -EBADF;
 		goto bail;
 	}
+	apps = fl->apps;
 	cid = fl->cid;
 
 	VERIFY(err, cid >= ADSP_DOMAIN_ID && cid < NUM_CHANNELS);
@@ -1450,6 +1451,11 @@ static int context_alloc(struct fastrpc_file *fl, uint32_t kernel,
 	struct fastrpc_channel_ctx *chan = 0;
 	unsigned long irq_flags = 0;
 
+	if (!(fl->cid >= ADSP_DOMAIN_ID && fl->cid < NUM_CHANNELS)) {
+		err = -ECHRNG;
+		goto bail;
+	}
+
 	bufs = REMOTE_SCALARS_LENGTH(invoke->sc);
 	size = bufs * sizeof(*ctx->lpra) + bufs * sizeof(*ctx->maps) +
 		sizeof(*ctx->fds) * (bufs) +
@@ -1508,10 +1514,6 @@ static int context_alloc(struct fastrpc_file *fl, uint32_t kernel,
 
 	spin_lock(&fl->hlock);
 	hlist_add_head(&ctx->hn, &clst->pending);
-	if (!(fl->cid >= ADSP_DOMAIN_ID && fl->cid < NUM_CHANNELS)) {
-		err = -ECHRNG;
-		goto bail;
-	}
 	cid = fl->cid;
 	chan = &me->channel[cid];
 	spin_unlock(&fl->hlock);
@@ -1945,7 +1947,7 @@ static int get_args(uint32_t kernel, struct smq_invoke_ctx *ctx)
 	for (i = bufs; i < bufs + handles; ++i) {
 		struct fastrpc_mmap *mmap = NULL;
 		/* check if map  was created */
-		if (ctx->maps[i]) {
+		if (ctx->maps[i] && ctx->fds) {
 			/* check if map still exist */
 			if (!fastrpc_mmap_find(ctx->fl, ctx->fds[i], 0, 0,
 				0, 0, &mmap)) {
@@ -4972,15 +4974,17 @@ pdr_register:
 			pdr->domain_list[i].name,
 			pdr->domain_list[i].instance_id,
 			&spd->pdrnb, &curr_state);
-		if (IS_ERR_OR_NULL(spd->pdrhandle))
+		if (IS_ERR_OR_NULL(spd->pdrhandle)) {
 			pr_warn("adsprpc: %s: PDR notifier for %s register failed for %s (%s) with err %ld\n",
 				__func__, gcinfo[spd->cid].subsys,
 				pdr->domain_list[i].name, spd->servloc_name,
 				PTR_ERR(spd->pdrhandle));
-		else
+			spd->pdrhandle = NULL;
+		} else {
 			pr_info("adsprpc: %s: PDR notifier for %s registered for %s (%s)\n",
 			__func__, gcinfo[spd->cid].subsys,
 			pdr->domain_list[i].name, spd->servloc_name);
+		}
 	} else {
 		pr_warn("adsprpc: %s: %s (%s) notifier is already registered for %s\n",
 			__func__, pdr->domain_list[i].name,
@@ -5587,6 +5591,18 @@ static int __init fastrpc_device_init(void)
 	return 0;
 device_create_bail:
 	for (i = 0; i < NUM_CHANNELS; i++) {
+		int j;
+
+		for (j = 0; j < NUM_SESSIONS; j++) {
+			struct fastrpc_static_pd *spd = &me->channel[i].spd[j];
+
+			if (spd->pdrhandle) {
+				service_notif_unregister_notifier(
+							spd->pdrhandle,
+							&spd->pdrnb);
+				spd->pdrhandle = NULL;
+			}
+		}
 		if (me->channel[i].handle)
 			subsys_notif_unregister_notifier(me->channel[i].handle,
 							&me->channel[i].nb);
@@ -5616,8 +5632,20 @@ static void __exit fastrpc_device_exit(void)
 	fastrpc_file_list_dtor(me);
 	fastrpc_deinit();
 	for (i = 0; i < NUM_CHANNELS; i++) {
+		int j;
+
 		if (!gcinfo[i].name)
 			continue;
+		for (j = 0; j < NUM_SESSIONS; j++) {
+			struct fastrpc_static_pd *spd = &me->channel[i].spd[j];
+
+			if (spd->pdrhandle) {
+				service_notif_unregister_notifier(
+							spd->pdrhandle,
+							&spd->pdrnb);
+				spd->pdrhandle = NULL;
+			}
+		}
 		if (me->channel[i].ipc_log_ctx)
 			ipc_log_context_destroy(me->channel[i].ipc_log_ctx);
 		subsys_notif_unregister_notifier(me->channel[i].handle,
