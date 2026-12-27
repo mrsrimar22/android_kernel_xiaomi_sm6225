@@ -1703,8 +1703,15 @@ int sde_crtc_find_plane_fb_modes(struct drm_crtc *crtc,
 	*fb_sec = 0;
 	*fb_sec_dir = 0;
 	drm_atomic_crtc_for_each_plane(plane, crtc) {
-		if (IS_ERR_OR_NULL(plane) || IS_ERR_OR_NULL(plane->state)) {
-			rc = PTR_ERR(plane);
+		if (IS_ERR_OR_NULL(plane)) {
+			rc = IS_ERR(plane) ? PTR_ERR(plane) : -EINVAL;
+			SDE_ERROR("crtc%d failed to get plane%d state%d\n",
+					DRMID(crtc), DRMID(plane), rc);
+			return rc;
+		}
+		if (IS_ERR_OR_NULL(plane->state)) {
+			rc = IS_ERR(plane->state) ? PTR_ERR(plane->state) :
+						    -EINVAL;
 			SDE_ERROR("crtc%d failed to get plane%d state%d\n",
 					DRMID(crtc), DRMID(plane), rc);
 			return rc;
