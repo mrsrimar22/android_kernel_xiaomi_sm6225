@@ -2181,7 +2181,7 @@ static int qpnp_flash_led_parse_label_dt(struct flash_node_data *fnode,
 			fnode->type = FLASH_LED_TYPE_TORCH;
 		} else {
 			pr_err("Wrong flash LED type\n");
-			return rc;
+			return -EINVAL;
 		}
 	} else {
 		pr_err("Unable to read flash LED label\n");
