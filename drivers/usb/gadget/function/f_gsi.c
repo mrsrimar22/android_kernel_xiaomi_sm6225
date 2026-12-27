@@ -1466,7 +1466,7 @@ static ssize_t gsi_ctrl_dev_write(struct file *fp, const char __user *buf,
 	if (ret) {
 		log_event_err("copy_from_user failed err:%d", ret);
 		gsi_ctrl_pkt_free(cpkt);
-		return ret;
+		return -EFAULT;
 	}
 	cpkt->type = GSI_CTRL_NOTIFY_RESPONSE_AVAILABLE;
 	c_port->copied_from_modem++;
