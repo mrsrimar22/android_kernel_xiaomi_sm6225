@@ -2869,6 +2869,7 @@ static int msm_sps_probe(struct platform_device *pdev)
 				SPS_DRV_NAME);
 	if (IS_ERR(sps->dev)) {
 		SPS_ERR(sps, "sps:%s:device_create err.", __func__);
+		ret = PTR_ERR(sps->dev);
 		goto device_create_err;
 	}
 
