@@ -644,8 +644,10 @@ static int qdss_set_alt(struct usb_function *f, unsigned int intf,
 	qdss_log("%s qdss pointer = %pK\n", __func__, qdss);
 	qdss->gadget = gadget;
 
-	if (alt != 0)
+	if (alt != 0) {
+		ret = -EINVAL;
 		goto fail1;
+	}
 
 	if (gadget->speed < USB_SPEED_HIGH) {
 		pr_err("%s: qdss doesn't support USB full or low speed\n",
