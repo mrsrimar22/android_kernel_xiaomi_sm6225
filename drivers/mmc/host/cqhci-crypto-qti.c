@@ -334,7 +334,7 @@ int cqhci_crypto_qti_init_crypto(struct cqhci_host *host,
 				     resource_size(cqhci_ice_memres));
 	if (!host->icemmio) {
 		pr_err("%s failed to remap ice regs\n", __func__);
-		return PTR_ERR(host->icemmio);
+		return -ENOMEM;
 	}
 
 	err = cqhci_host_init_crypto_qti_spec(host, &cqhci_crypto_qti_ksm_ops);
