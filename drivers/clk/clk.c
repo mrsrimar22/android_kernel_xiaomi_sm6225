@@ -1088,10 +1088,8 @@ static int clk_core_prepare(struct clk_core *core)
 		trace_clk_prepare(core);
 
 		ret = clk_vote_rate_vdd(core, core->rate);
-		if (ret) {
-			clk_core_unprepare(core->parent);
-			return ret;
-		}
+		if (ret)
+			goto unprepare;
 		if (core->vdd_class) {
 			core->vdd_class_vote
 				= clk_find_vdd_level(core, core->rate);
