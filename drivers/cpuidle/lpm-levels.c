@@ -1785,7 +1785,7 @@ static int lpm_probe(struct platform_device *pdev)
 	if (IS_ERR_OR_NULL(lpm_root_node)) {
 		pr_err("Failed to probe low power modes\n");
 		put_online_cpus();
-		return PTR_ERR(lpm_root_node);
+		return lpm_root_node ? PTR_ERR(lpm_root_node) : -ENODEV;
 	}
 
 	if (print_parsed_dt)
