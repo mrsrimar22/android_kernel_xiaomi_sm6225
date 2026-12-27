@@ -985,6 +985,7 @@ static long uinput_ioctl_handler(struct file *file, unsigned int cmd,
 		goto out;
 
 	case UI_BEGIN_FF_UPLOAD:
+		memset(&ff_up, 0, sizeof(ff_up));
 		retval = uinput_ff_upload_from_user(p, &ff_up);
 		if (retval)
 			goto out;
