@@ -5651,8 +5651,8 @@ struct ol_txrx_vdev_t *ol_txrx_get_vdev_from_soc_vdev_id(
  * Return: vdev id
  *            error if not found.
  */
-uint8_t ol_txrx_get_mon_vdev_from_pdev(struct cdp_soc_t *soc_hdl,
-				       uint8_t pdev_id)
+int ol_txrx_get_mon_vdev_from_pdev(struct cdp_soc_t *soc_hdl,
+				   uint8_t pdev_id)
 {
 	struct ol_txrx_soc_t *soc = (struct ol_txrx_soc_t *)soc_hdl;
 	ol_txrx_pdev_handle pdev = ol_txrx_get_pdev_from_pdev_id(soc, pdev_id);

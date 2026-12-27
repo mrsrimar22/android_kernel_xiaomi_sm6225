@@ -2380,7 +2380,7 @@ void wma_delete_invalid_peer_entries(uint8_t vdev_id, uint8_t *peer_mac_addr);
  *
  * Return: 0 for success or non-zero on failure
  */
-uint8_t wma_rx_invalid_peer_ind(uint8_t vdev_id, void *wh);
+int wma_rx_invalid_peer_ind(u8 vdev_id, void *wh);
 
 /**
  * wma_dp_send_delba_ind() - the callback for DP to notify WMA layer

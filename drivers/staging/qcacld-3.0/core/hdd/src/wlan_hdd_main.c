@@ -2326,12 +2326,14 @@ int hdd_update_tgt_cfg(hdd_handle_t hdd_handle, struct wma_tgt_cfg *cfg)
 	status = wlan_hdd_update_wiphy_supported_band(hdd_ctx);
 	if (QDF_IS_STATUS_ERROR(status)) {
 		hdd_err("Failed to update wiphy band info");
+		ret = qdf_status_to_os_return(status);
 		goto pdev_close;
 	}
 
 	status = ucfg_reg_set_band(hdd_ctx->pdev, band_capability);
 	if (QDF_IS_STATUS_ERROR(status)) {
 		hdd_err("Failed to update regulatory band info");
+		ret = qdf_status_to_os_return(status);
 		goto pdev_close;
 	}
 
@@ -3713,10 +3715,10 @@ int hdd_wlan_start_modules(struct hdd_context *hdd_ctx, bool reinit)
 				goto cds_free;
 			}
 
-			status = epping_enable(qdf_dev->dev, false);
-			if (status) {
+			ret = epping_enable(qdf_dev->dev, false);
+			if (ret) {
 				hdd_err("Failed to enable in epping mode : %d",
-					status);
+					ret);
 				epping_close();
 				goto cds_free;
 			}
@@ -14392,8 +14394,10 @@ int hdd_wlan_startup(struct hdd_context *hdd_ctx)
 	hdd_lpass_notify_wlan_version(hdd_ctx);
 
 	status = wlansap_global_init();
-	if (QDF_IS_STATUS_ERROR(status))
+	if (QDF_IS_STATUS_ERROR(status)) {
+		errno = qdf_status_to_os_return(status);
 		goto unregister_notifiers;
+	}
 
 	ucfg_mlme_is_imps_enabled(hdd_ctx->psoc, &is_imps_enabled);
 	hdd_set_idle_ps_config(hdd_ctx, is_imps_enabled);

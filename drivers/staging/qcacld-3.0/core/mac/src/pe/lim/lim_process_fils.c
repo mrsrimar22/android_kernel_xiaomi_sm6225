@@ -72,7 +72,7 @@ static int lim_get_crypto_digest_len(uint8_t *type)
  *
  * Return: tag length
  */
-static uint8_t lim_get_auth_tag_len(enum fils_erp_cryptosuite crypto_suite)
+static int lim_get_auth_tag_len(enum fils_erp_cryptosuite crypto_suite)
 {
 	switch (crypto_suite) {
 	case HMAC_SHA256_64:
@@ -817,6 +817,7 @@ static QDF_STATUS lim_process_auth_wrapped_data(struct pe_session *pe_session,
 	uint8_t *input_data[1];
 	uint32_t input_len[1];
 	uint8_t auth_tag_len;
+	int tag_len;
 
 	fils_info = pe_session->fils_info;
 	input_data[0] = wrapped_data;
@@ -872,7 +873,12 @@ static QDF_STATUS lim_process_auth_wrapped_data(struct pe_session *pe_session,
 	wrapped_data++;
 	remaining_len--;
 
-	auth_tag_len = lim_get_auth_tag_len(crypto);
+	tag_len = lim_get_auth_tag_len(crypto);
+	if (tag_len < 0) {
+		pe_err("invalid crypto suite %d", crypto);
+		return QDF_STATUS_E_FAILURE;
+	}
+	auth_tag_len = tag_len;
 	input_len[0] -= auth_tag_len;
 	/* if we have auth tag remaining */
 	if (remaining_len == auth_tag_len) {

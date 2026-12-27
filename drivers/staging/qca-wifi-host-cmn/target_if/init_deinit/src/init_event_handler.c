@@ -455,7 +455,8 @@ static int init_deinit_ready_event_handler(ol_scn_t scn_handle,
 		info->version.wlan_ver = fw_ver.abi_version;
 	}
 
-	if (wmi_check_and_update_fw_version(wmi_handle, event) < 0) {
+	if (QDF_IS_STATUS_ERROR(wmi_check_and_update_fw_version(wmi_handle,
+								event))) {
 		target_if_err("Version mismatch with FW");
 		return -EINVAL;
 	}

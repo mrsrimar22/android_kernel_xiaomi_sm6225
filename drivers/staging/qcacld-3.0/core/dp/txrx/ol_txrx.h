@@ -207,8 +207,8 @@ struct ol_txrx_vdev_t *ol_txrx_get_vdev_from_soc_vdev_id(
  * Return: vdev id
  *         error if not found.
  */
-uint8_t ol_txrx_get_mon_vdev_from_pdev(struct cdp_soc_t *soc,
-				       uint8_t pdev_id);
+int ol_txrx_get_mon_vdev_from_pdev(struct cdp_soc_t *soc,
+				   uint8_t pdev_id);
 
 /**
  * ol_txrx_get_vdev_by_peer_addr() - Get vdev handle by peer mac address

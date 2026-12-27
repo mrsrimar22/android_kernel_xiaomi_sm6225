@@ -325,8 +325,8 @@ struct cdp_cmn_ops {
 	 *
 	 * Return: vdev_id
 	 */
-	uint8_t (*txrx_get_mon_vdev_from_pdev)(struct cdp_soc_t *soc,
-					       uint8_t pdev_id);
+	int (*txrx_get_mon_vdev_from_pdev)(struct cdp_soc_t *soc,
+					   uint8_t pdev_id);
 
 	void (*txrx_soc_detach)(struct cdp_soc_t *soc);
 
@@ -1024,10 +1024,10 @@ struct ol_if_ops {
 	void (*update_dp_stats)(void *soc, void *stats, uint16_t id,
 			uint8_t type);
 #ifdef FEATURE_NAC_RSSI
-	uint8_t (*rx_invalid_peer)(struct cdp_ctrl_objmgr_psoc *soc,
-				   uint8_t pdev_id, void *msg);
+	int (*rx_invalid_peer)(struct cdp_ctrl_objmgr_psoc *soc,
+			       u8 pdev_id, void *msg);
 #else
-	uint8_t (*rx_invalid_peer)(uint8_t vdev_id, void *wh);
+	int (*rx_invalid_peer)(u8 vdev_id, void *wh);
 #endif
 
 	int  (*peer_map_event)(struct cdp_ctrl_objmgr_psoc *psoc,
