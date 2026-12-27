@@ -715,7 +715,7 @@ static int glink_pkt_create_device(struct device *parent,
 	struct device *dev;
 	int ret;
 
-	gpdev = devm_kzalloc(parent, sizeof(*gpdev), GFP_KERNEL);
+	gpdev = kzalloc(sizeof(*gpdev), GFP_KERNEL);
 	if (!gpdev)
 		return -ENOMEM;
 	ret = glink_pkt_parse_devicetree(np, gpdev);
@@ -749,7 +749,7 @@ static int glink_pkt_create_device(struct device *parent,
 	ret = ida_simple_get(&glink_pkt_minor_ida, 0, num_glink_pkt_devs,
 			     GFP_KERNEL);
 	if (ret < 0)
-		goto free_dev;
+		goto free_gpdev;
 
 	dev->devt = MKDEV(MAJOR(glink_pkt_major), ret);
 	dev_set_name(dev, gpdev->dev_name, ret);
@@ -758,7 +758,7 @@ static int glink_pkt_create_device(struct device *parent,
 	if (ret) {
 		GLINK_PKT_ERR("cdev_add failed for %s ret:%d\n",
 			      gpdev->dev_name, ret);
-		goto free_minor_ida;
+		goto free_gpdev;
 	}
 
 	dev->release = glink_pkt_release_device;
@@ -773,15 +773,15 @@ static int glink_pkt_create_device(struct device *parent,
 		GLINK_PKT_ERR("device_create_file failed for %s\n",
 			      gpdev->dev_name);
 
-	if (glink_pkt_init_rpmsg(gpdev))
+	ret = glink_pkt_init_rpmsg(gpdev);
+	if (ret)
 		goto free_minor_ida;
 
 	return 0;
 
 free_minor_ida:
-	ida_simple_remove(&glink_pkt_minor_ida, MINOR(dev->devt));
-free_dev:
 	put_device(dev);
+	return ret;
 free_gpdev:
 	kfree(gpdev);
 
