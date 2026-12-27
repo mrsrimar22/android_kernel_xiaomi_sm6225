@@ -220,7 +220,7 @@ static void root_service_service_ind_cb(struct qmi_handle *qmi,
 				struct qmi_client_info, clnt_handle);
 	struct qmi_servreg_notif_state_updated_ind_msg_v01 ind_msg =
 		*((struct qmi_servreg_notif_state_updated_ind_msg_v01 *)data);
-	struct ind_req_resp *ind_info = kmalloc(sizeof(*ind_info), GFP_KERNEL);
+	struct ind_req_resp *ind_info = kzalloc(sizeof(*ind_info), GFP_KERNEL);
 
 	if (!ind_info)
 		return;
@@ -467,8 +467,8 @@ static void *add_service_notif(const char *service_path, int instance_id,
 	if (!service_notif)
 		return ERR_PTR(-ENOMEM);
 
-	strlcpy(service_notif->service_path, service_path,
-		ARRAY_SIZE(service_notif->service_path));
+	strscpy(service_notif->service_path, service_path,
+		sizeof(service_notif->service_path));
 	service_notif->instance_id = instance_id;
 
 	/* If we already have a connection to the root PD on which the remote
@@ -504,8 +504,8 @@ static void *add_service_notif(const char *service_path, int instance_id,
 	}
 
 	qmi_data->instance_id = instance_id;
-	strlcpy(qmi_data->service_path, service_path,
-		ARRAY_SIZE(service_notif->service_path));
+	strscpy(qmi_data->service_path, service_path,
+		sizeof(qmi_data->service_path));
 	qmi_data->svc_event_wq = create_singlethread_workqueue(subsys);
 	if (!qmi_data->svc_event_wq) {
 		rc = -ENOMEM;

@@ -225,19 +225,17 @@ void *subsys_notif_add_subsys(const char *subsys_name)
 		goto done;
 	}
 
-	subsys = kmalloc(sizeof(struct subsys_notif_info), GFP_KERNEL);
+	subsys = kzalloc(sizeof(*subsys), GFP_KERNEL);
 
 	if (!subsys) {
 		mutex_unlock(&notif_add_lock);
-		return ERR_PTR(-EINVAL);
+		return ERR_PTR(-ENOMEM);
 	}
 
-	strlcpy(subsys->name, subsys_name, ARRAY_SIZE(subsys->name));
+	strscpy(subsys->name, subsys_name, sizeof(subsys->name));
 
 	BLOCKING_INIT_NOTIFIER_HEAD(&subsys->subsys_notif_rcvr_list);
 
-	memset(&subsys->early_notif_info, 0, sizeof(struct
-						    subsys_early_notif_info));
 	spin_lock_init(&subsys->early_notif_info.cb_lock);
 	INIT_LIST_HEAD(&subsys->list);
 
