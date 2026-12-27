@@ -876,8 +876,8 @@ static int qpnp_lcdb_enable(struct qpnp_lcdb *lcdb)
 		usleep_range(delay, delay + 100);
 	}
 
-	if (rc || !timeout) {
-		if (!timeout) {
+	if (rc || timeout < 0) {
+		if (timeout < 0) {
 			pr_err("lcdb-vreg-ok status failed to change\n");
 			rc = -ETIMEDOUT;
 		}
