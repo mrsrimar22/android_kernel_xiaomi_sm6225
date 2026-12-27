@@ -295,24 +295,25 @@ static void qcrypto_init_req_control(struct crypto_engine *pce,
 static struct crypto_engine *_qrypto_find_pengine_device(struct crypto_priv *cp,
 			 unsigned int device)
 {
-	struct crypto_engine *entry = NULL;
+	struct crypto_engine *entry, *found = NULL;
 	unsigned long flags;
 
 	spin_lock_irqsave(&cp->lock, flags);
 	list_for_each_entry(entry, &cp->engine_list, elist) {
-		if (entry->ce_device == device)
+		if (entry->ce_device == device) {
+			found = entry;
 			break;
+		}
 	}
 	spin_unlock_irqrestore(&cp->lock, flags);
 
-	if (((entry != NULL) && (entry->ce_device != device)) ||
-		(entry == NULL)) {
+	if (!found) {
 		pr_err("Device node for CE device %d NOT FOUND!!\n",
 				device);
 		return NULL;
 	}
 
-	return entry;
+	return found;
 }
 
 static struct crypto_engine *_qrypto_find_pengine_device_hw
@@ -320,26 +321,25 @@ static struct crypto_engine *_qrypto_find_pengine_device_hw
 			u32 device,
 			u32 hw_instance)
 {
-	struct crypto_engine *entry = NULL;
+	struct crypto_engine *entry, *found = NULL;
 	unsigned long flags;
 
 	spin_lock_irqsave(&cp->lock, flags);
 	list_for_each_entry(entry, &cp->engine_list, elist) {
 		if ((entry->ce_device == device) &&
-			(entry->ce_hw_instance == hw_instance))
+			(entry->ce_hw_instance == hw_instance)) {
+			found = entry;
 			break;
+		}
 	}
 	spin_unlock_irqrestore(&cp->lock, flags);
 
-	if (((entry != NULL) &&
-		((entry->ce_device != device)
-		|| (entry->ce_hw_instance != hw_instance)))
-		|| (entry == NULL)) {
+	if (!found) {
 		pr_err("Device node for CE device %d NOT FOUND!!\n",
 						 device);
 		return NULL;
 	}
-	return entry;
+	return found;
 }
 
 int qcrypto_get_num_engines(void)
