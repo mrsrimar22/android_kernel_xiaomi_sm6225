@@ -480,6 +480,9 @@ static int bpf_tcp_push(struct sock *sk, int apply_bytes,
 	struct page *p;
 	size_t size;
 
+	if (apply_bytes < 0)
+		return -EINVAL;
+
 	while (1) {
 		sg = md->sg_data + md->sg_start;
 		size = (apply && apply_bytes < sg->length) ?
@@ -693,6 +696,9 @@ static int bpf_tcp_ingress(struct sock *sk, int apply_bytes,
 	size_t size, copied = 0;
 	struct sk_msg_buff *r;
 	int err = 0, i;
+
+	if (apply_bytes < 0)
+		return -EINVAL;
 
 	r = kzalloc(sizeof(struct sk_msg_buff), __GFP_NOWARN | GFP_KERNEL);
 	if (unlikely(!r))
