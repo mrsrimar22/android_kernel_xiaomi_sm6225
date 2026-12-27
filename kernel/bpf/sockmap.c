@@ -1451,7 +1451,11 @@ static void smap_write_space(struct sock *sk)
 
 	rcu_read_lock();
 	psock = smap_psock_sk(sk);
-	if (likely(psock && test_bit(SMAP_TX_RUNNING, &psock->state)))
+	if (unlikely(!psock)) {
+		rcu_read_unlock();
+		return;
+	}
+	if (likely(test_bit(SMAP_TX_RUNNING, &psock->state)))
 		schedule_work(&psock->tx_work);
 	write_space = psock->save_write_space;
 	rcu_read_unlock();
