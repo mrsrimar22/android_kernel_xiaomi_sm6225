@@ -682,7 +682,7 @@ int diag_process_stm_cmd(unsigned char *buf, unsigned char *dest_buf)
 	 */
 	if ((version != 2) || (cmd > STM_AUTO_QUERY) ||
 		((cmd != STATUS_STM && cmd != STM_AUTO_QUERY) &&
-		((mask == 0) || (0 != (mask >> (NUM_PERIPHERALS + 1)))))) {
+		((mask == 0) || (0 != ((u32)mask >> NUM_PERIPHERALS))))) {
 		/* Command is invalid. Send bad param message response */
 		dest_buf[0] = BAD_PARAM_RESPONSE_MESSAGE;
 		for (i = 0; i < STM_CMD_NUM_BYTES; i++)
