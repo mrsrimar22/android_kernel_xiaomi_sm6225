@@ -5631,6 +5631,7 @@ static int __init kgsl_core_init(void)
 
 	if (IS_ERR(kgsl_driver.worker_thread)) {
 		pr_err("kgsl: unable to start kgsl thread\n");
+		result = PTR_ERR(kgsl_driver.worker_thread);
 		goto err;
 	}
 
