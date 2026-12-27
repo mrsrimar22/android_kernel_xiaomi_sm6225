@@ -731,6 +731,7 @@ static int dm_bow_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 	bc->log_sector = kzalloc(bc->block_size, GFP_KERNEL);
 	if (!bc->log_sector) {
 		ti->error = "Cannot allocate log sector";
+		ret = -ENOMEM;
 		goto bad;
 	}
 
