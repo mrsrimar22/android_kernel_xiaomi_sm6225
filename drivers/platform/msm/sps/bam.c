@@ -691,10 +691,10 @@ enum bam_nonsecure_reset {
 	BAM_NONSECURE_RESET_DISABLE = 1,
 };
 
-static inline u32 bam_get_register_offset(void *base, enum bam_regs reg,
+static inline int bam_get_register_offset(void *base, enum bam_regs reg,
 								u32 param)
 {
-	u32 index = BAM_ERROR, offset = 0;
+	int index = BAM_ERROR, offset = 0;
 	u32 *ptr_reg = bam_regmap[bam_type];
 	struct sps_bam *dev = to_sps_bam_dev(base);
 
@@ -744,7 +744,8 @@ static inline u32 bam_get_register_offset(void *base, enum bam_regs reg,
  */
 static inline u32 bam_read_reg(void *base, enum bam_regs reg, u32 param)
 {
-	u32 val, offset = 0;
+	u32 val;
+	int offset = 0;
 	struct sps_bam *dev = to_sps_bam_dev(base);
 
 	if ((dev == NULL) || (&dev->base != base)) {
@@ -776,7 +777,8 @@ static inline u32 bam_read_reg(void *base, enum bam_regs reg, u32 param)
 static inline u32 bam_read_reg_field(void *base, enum bam_regs reg, u32 param,
 								const u32 mask)
 {
-	u32 val, shift, offset = 0;
+	u32 val, shift;
+	int offset = 0;
 	struct sps_bam *dev = to_sps_bam_dev(base);
 
 	if ((dev == NULL) || (&dev->base != base)) {
@@ -811,7 +813,7 @@ static inline u32 bam_read_reg_field(void *base, enum bam_regs reg, u32 param,
 static inline void bam_write_reg(void *base, enum bam_regs reg,
 						u32 param, u32 val)
 {
-	u32 offset = 0;
+	int offset = 0;
 	struct sps_bam *dev = to_sps_bam_dev(base);
 
 	if ((dev == NULL) || (&dev->base != base)) {
@@ -842,7 +844,8 @@ static inline void bam_write_reg(void *base, enum bam_regs reg,
 static inline void bam_write_reg_field(void *base, enum bam_regs reg,
 					u32 param, const u32 mask, u32 val)
 {
-	u32 tmp, shift, offset = 0;
+	u32 tmp, shift;
+	int offset = 0;
 	struct sps_bam *dev = to_sps_bam_dev(base);
 
 	if ((dev == NULL) || (&dev->base != base)) {
