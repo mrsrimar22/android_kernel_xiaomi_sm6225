@@ -342,8 +342,10 @@ void *create_ramdump_device(const char *dev_name, struct device *parent)
 	mutex_lock(&rd_minor_mutex);
 	if (!ramdump_devnode_inited) {
 		ret = ramdump_devnode_init();
-		if (ret)
+		if (ret) {
+			mutex_unlock(&rd_minor_mutex);
 			return ERR_PTR(ret);
+		}
 	}
 	mutex_unlock(&rd_minor_mutex);
 
