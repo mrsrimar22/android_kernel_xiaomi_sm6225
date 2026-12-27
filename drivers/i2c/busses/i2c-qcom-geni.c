@@ -963,14 +963,14 @@ static int geni_i2c_probe(struct platform_device *pdev)
 	wrapper_ph_node = of_parse_phandle(pdev->dev.of_node,
 				"qcom,wrapper-core", 0);
 	if (IS_ERR_OR_NULL(wrapper_ph_node)) {
-		ret = PTR_ERR(wrapper_ph_node);
+		ret = wrapper_ph_node ? PTR_ERR(wrapper_ph_node) : -ENODEV;
 		dev_err(&pdev->dev, "No wrapper core defined\n");
 		return ret;
 	}
 	wrapper_pdev = of_find_device_by_node(wrapper_ph_node);
 	of_node_put(wrapper_ph_node);
 	if (IS_ERR_OR_NULL(wrapper_pdev)) {
-		ret = PTR_ERR(wrapper_pdev);
+		ret = wrapper_pdev ? PTR_ERR(wrapper_pdev) : -ENODEV;
 		dev_err(&pdev->dev, "Cannot retrieve wrapper device\n");
 		return ret;
 	}
