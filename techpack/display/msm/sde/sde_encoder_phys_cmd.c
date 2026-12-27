@@ -436,9 +436,8 @@ static void sde_encoder_phys_cmd_mode_set(
 		struct drm_display_mode *mode,
 		struct drm_display_mode *adj_mode)
 {
-	struct sde_encoder_phys_cmd *cmd_enc =
-		to_sde_encoder_phys_cmd(phys_enc);
-	struct sde_rm *rm = &phys_enc->sde_kms->rm;
+	struct sde_encoder_phys_cmd *cmd_enc;
+	struct sde_rm *rm;
 	struct sde_rm_hw_iter iter;
 	int i, instance;
 
@@ -446,6 +445,8 @@ static void sde_encoder_phys_cmd_mode_set(
 		SDE_ERROR("invalid args\n");
 		return;
 	}
+	cmd_enc = to_sde_encoder_phys_cmd(phys_enc);
+	rm = &phys_enc->sde_kms->rm;
 	phys_enc->cached_mode = *adj_mode;
 	SDE_DEBUG_CMDENC(cmd_enc, "caching mode:\n");
 	drm_mode_debug_printmodeline(adj_mode);

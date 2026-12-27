@@ -496,8 +496,8 @@ static int _sde_kms_sui_misr_ctrl(struct sde_kms *sde_kms,
 static int _sde_kms_secure_ctrl(struct sde_kms *sde_kms, struct drm_crtc *crtc,
 		bool post_commit)
 {
-	struct sde_kms_smmu_state_data *smmu_state = &sde_kms->smmu_state;
-	int old_smmu_state = smmu_state->state;
+	struct sde_kms_smmu_state_data *smmu_state;
+	int old_smmu_state;
 	int ret = 0;
 	u32 vmid;
 
@@ -505,6 +505,8 @@ static int _sde_kms_secure_ctrl(struct sde_kms *sde_kms, struct drm_crtc *crtc,
 		SDE_ERROR("invalid argument(s)\n");
 		return -EINVAL;
 	}
+	smmu_state = &sde_kms->smmu_state;
+	old_smmu_state = smmu_state->state;
 
 	SDE_EVT32(DRMID(crtc), smmu_state->state, smmu_state->transition_type,
 			post_commit, smmu_state->sui_misr_state,

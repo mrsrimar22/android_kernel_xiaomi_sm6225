@@ -6284,18 +6284,19 @@ int dsi_display_get_modes(struct dsi_display *display,
 {
 	struct dsi_dfps_capabilities dfps_caps;
 	struct dsi_display_ctrl *ctrl;
-	struct dsi_host_common_cfg *host = &display->panel->host_config;
+	struct dsi_host_common_cfg *host;
 	bool is_split_link, is_cmd_mode;
 	u32 num_dfps_rates, timing_mode_count, display_mode_count;
 	u32 sublinks_count, mode_idx, array_idx = 0;
 	struct dsi_dyn_clk_caps *dyn_clk_caps;
 	int i, start, end, rc = -EINVAL;
 
-	if (!display || !out_modes) {
+	if (!display || !out_modes || !display->panel) {
 		DSI_ERR("Invalid params\n");
 		return -EINVAL;
 	}
 
+	host = &display->panel->host_config;
 	*out_modes = NULL;
 	ctrl = &display->ctrl[0];
 
@@ -7696,7 +7697,7 @@ int dsi_display_post_enable(struct dsi_display *display)
 {
 	int rc = 0;
 
-	if (!display) {
+	if (!display || !display->panel || !display->panel->cur_mode) {
 		DSI_ERR("Invalid params\n");
 		return -EINVAL;
 	}
