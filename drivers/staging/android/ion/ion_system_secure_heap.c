@@ -281,6 +281,7 @@ static int __ion_system_secure_heap_resize(struct ion_heap *heap, void *ptr,
 	spin_lock_irqsave(&secure_heap->work_lock, flags);
 	if (secure_heap->destroy_heap) {
 		spin_unlock_irqrestore(&secure_heap->work_lock, flags);
+		ret = -EINVAL;
 		goto out_free;
 	}
 	list_splice_tail_init(&items, &secure_heap->prefetch_list);
