@@ -689,7 +689,7 @@ bool rmnet_map_v5_csum_buggy(struct rmnet_map_v5_coal_header *coal_hdr)
 static void rmnet_map_move_headers(struct sk_buff *skb)
 {
 	struct iphdr *iph;
-	u16 ip_len;
+	int ip_len;
 	u16 trans_len = 0;
 	u8 proto;
 
