@@ -1368,6 +1368,7 @@ register_adhoc(uint32_t mas, uint32_t slv, char *name, bool active_only)
 	if (!client->name) {
 		MSM_BUS_ERR("%s: Error allocating client name buf", __func__);
 		free_cl_mem(client);
+		client = NULL;
 		goto exit_register;
 	}
 	strlcpy(client->name, name, MAX_STR_CL);
@@ -1383,6 +1384,7 @@ register_adhoc(uint32_t mas, uint32_t slv, char *name, bool active_only)
 		MSM_BUS_ERR("%s:Failed to find path.src %d dest %d",
 			__func__, client->mas, client->slv);
 		free_cl_mem(client);
+		client = NULL;
 		goto exit_register;
 	}
 
@@ -1391,6 +1393,7 @@ register_adhoc(uint32_t mas, uint32_t slv, char *name, bool active_only)
 		MSM_BUS_ERR("%s:Failed to find path.src %d dest %d",
 			__func__, client->mas, client->slv);
 		free_cl_mem(client);
+		client = NULL;
 		goto exit_register;
 	}
 
