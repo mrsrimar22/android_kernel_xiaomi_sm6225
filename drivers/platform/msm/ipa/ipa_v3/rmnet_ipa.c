@@ -1742,7 +1742,6 @@ static int ipa3_wwan_ioctl(struct net_device *dev, struct ifreq *ifr, int cmd)
 	int rmnet_index;
 	uint32_t  mux_id;
 	int8_t *v_name;
-	struct mutex *mux_mutex_ptr;
 	int wan_ep;
 	bool tcp_en = false, udp_en = false;
 
@@ -1962,8 +1961,6 @@ static int ipa3_wwan_ioctl(struct net_device *dev, struct ifreq *ifr, int cmd)
 				ext_ioctl_data.u.rmnet_mux_val.vchannel_name;
 			if (rmnet_ipa3_ctx->num_q6_rules != 0 ||
 					(rmnet_ipa3_ctx->ipa_config_is_apq)) {
-				mux_mutex_ptr =
-					&rmnet_ipa3_ctx->add_mux_channel_lock;
 				IPAWANERR_RL("dev(%s) register to IPA\n",
 					v_name);
 				rc = ipa3_wwan_register_to_ipa(
@@ -1971,7 +1968,8 @@ static int ipa3_wwan_ioctl(struct net_device *dev, struct ifreq *ifr, int cmd)
 				if (rc < 0) {
 					IPAWANERR("device %s reg IPA failed\n",
 						v_name);
-					mutex_unlock(mux_mutex_ptr);
+					mutex_unlock(
+						&rmnet_ipa3_ctx->add_mux_channel_lock);
 					return -ENODEV;
 				}
 				mux_channel[rmnet_index].mux_channel_set =
