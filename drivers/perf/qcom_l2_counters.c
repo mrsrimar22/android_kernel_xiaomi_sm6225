@@ -1070,8 +1070,10 @@ static int l2_cache_pmu_probe_cluster(struct device *parent,
 			break;
 		}
 	}
-	if (cpu_count == 0)
+	if (cpu_count == 0) {
+		ret = -ENODEV;
 		goto err_put_dev;
+	}
 	ret = of_address_to_resource(cn, 0, &res);
 	if (ret) {
 		pr_err(L2_COUNTERS_BUG "not able to find the resource\n");
