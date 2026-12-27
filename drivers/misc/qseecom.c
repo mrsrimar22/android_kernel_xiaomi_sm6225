@@ -1179,19 +1179,16 @@ static int qseecom_scm_call(u32 svc_id, u32 tz_cmd_id, const void *cmd_buf,
 static struct qseecom_registered_listener_list *__qseecom_find_svc(
 						int32_t listener_id)
 {
-	struct qseecom_registered_listener_list *entry = NULL;
+	struct qseecom_registered_listener_list *entry;
 
 	list_for_each_entry(entry,
 			&qseecom.registered_listener_list_head, list) {
 		if (entry->svc.listener_id == listener_id)
-			break;
-	}
-	if ((entry != NULL) && (entry->svc.listener_id != listener_id)) {
-		pr_debug("Service id: %u is not found\n", listener_id);
-		return NULL;
+			return entry;
 	}
 
-	return entry;
+	pr_debug("Service id: %u is not found\n", listener_id);
+	return NULL;
 }
 
 static int qseecom_dmabuf_cache_operations(struct dma_buf *dmabuf,
@@ -2108,6 +2105,7 @@ static int __qseecom_process_incomplete_cmd(struct qseecom_dev_handle *data,
 	struct qseecom_client_listener_data_64bit_irsp send_data_rsp_64bit
 									= {0};
 	struct qseecom_registered_listener_list *ptr_svc = NULL;
+	struct qseecom_registered_listener_list *found_svc = NULL;
 	sigset_t new_sigset;
 	sigset_t old_sigset;
 	uint32_t status;
@@ -2122,9 +2120,11 @@ static int __qseecom_process_incomplete_cmd(struct qseecom_dev_handle *data,
 		 * Wake up blocking lsitener service with the lstnr id
 		 */
 		mutex_lock(&listener_access_lock);
+		found_svc = NULL;
 		list_for_each_entry(ptr_svc,
 				&qseecom.registered_listener_list_head, list) {
 			if (ptr_svc->svc.listener_id == lstnr) {
+				found_svc = ptr_svc;
 				ptr_svc->listener_in_use = true;
 				ptr_svc->rcv_req_flag = 1;
 				ret = qseecom_dmabuf_cache_operations(
@@ -2140,12 +2140,13 @@ static int __qseecom_process_incomplete_cmd(struct qseecom_dev_handle *data,
 			}
 		}
 
-		if (ptr_svc == NULL) {
+		if (!found_svc) {
 			pr_err("Listener Svc %d does not exist\n", lstnr);
 			rc = -EINVAL;
 			status = QSEOS_RESULT_FAILURE;
 			goto err_resp;
 		}
+		ptr_svc = found_svc;
 
 		if (!ptr_svc->dmabuf) {
 			pr_err("Client dmabuf is not initialized\n");
@@ -2448,6 +2449,7 @@ static int __qseecom_reentrancy_process_incomplete_cmd(
 	struct qseecom_client_listener_data_64bit_irsp send_data_rsp_64bit
 									= {0};
 	struct qseecom_registered_listener_list *ptr_svc = NULL;
+	struct qseecom_registered_listener_list *found_svc = NULL;
 	sigset_t new_sigset;
 	sigset_t old_sigset;
 	uint32_t status;
@@ -2461,9 +2463,11 @@ static int __qseecom_reentrancy_process_incomplete_cmd(
 		 * Wake up blocking lsitener service with the lstnr id
 		 */
 		mutex_lock(&listener_access_lock);
+		found_svc = NULL;
 		list_for_each_entry(ptr_svc,
 				&qseecom.registered_listener_list_head, list) {
 			if (ptr_svc->svc.listener_id == lstnr) {
+				found_svc = ptr_svc;
 				ptr_svc->listener_in_use = true;
 				ptr_svc->rcv_req_flag = 1;
 				ret = qseecom_dmabuf_cache_operations(
@@ -2479,12 +2483,13 @@ static int __qseecom_reentrancy_process_incomplete_cmd(
 			}
 		}
 
-		if (ptr_svc == NULL) {
+		if (!found_svc) {
 			pr_err("Listener Svc %d does not exist\n", lstnr);
 			rc = -EINVAL;
 			status = QSEOS_RESULT_FAILURE;
 			goto err_resp;
 		}
+		ptr_svc = found_svc;
 
 		if (!ptr_svc->dmabuf) {
 			pr_err("Client dmabuf is not initialized\n");
