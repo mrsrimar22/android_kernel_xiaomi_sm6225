@@ -1289,6 +1289,7 @@ static int cpufreq_online(unsigned int cpu)
 		policy->cur = cpufreq_driver->get(policy->cpu);
 		if (!policy->cur) {
 			pr_err("%s: ->get() failed\n", __func__);
+			ret = -EINVAL;
 			goto out_destroy_policy;
 		}
 	}
