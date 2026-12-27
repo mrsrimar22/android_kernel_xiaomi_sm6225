@@ -1023,6 +1023,7 @@ static int bt_power_probe(struct platform_device *pdev)
 		pwr_state = 0;
 	} else {
 		BT_PWR_ERR("Failed to get platform data");
+		ret = -ENODEV;
 		goto free_pdata;
 	}
 
