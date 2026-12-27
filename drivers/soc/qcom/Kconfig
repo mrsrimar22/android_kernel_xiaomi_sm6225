@@ -861,14 +861,27 @@ config QTEE_SHM_BRIDGE
 	  created by bridge driver.
 
 source "drivers/soc/qcom/memshare/Kconfig"
-config MSM_PERFORMANCE
-	tristate "msm performance driver to support userspace fmin/fmax request"
+
+config MSM_PERFORMANCE_LEGACY
+	bool "Legacy QCOM msm performance driver (reference only)"
+	depends on !MSM_PERFORMANCE
 	default n
 	help
-	This driver can restrict max freq or min freq of cpu cluster
-	when requested by the userspace by changing the cpufreq policy
-	fmin and fmax. The user space can request  the cpu freq change by
-	writing cpu#:freq values
+	  Legacy msm_performance driver. Kept only for reference and ABI
+	  comparison with the minimal driver. It must not be enabled
+	  together with CONFIG_MSM_PERFORMANCE because both export the
+	  same legacy sysfs interface.
+
+config MSM_PERFORMANCE
+	tristate "Minimal msm performance driver for QTI perf HAL"
+	depends on CPU_FREQ
+	default n
+	help
+	  New minimal msm_performance. Exposes the legacy
+	  /sys/module/msm_performance sysfs ABI used by userspace:
+	  cpu_min_freq/cpu_max_freq via cpufreq policy notifier,
+	  core_ctl_register and notify/* via core_ctl notifier, and
+	  events/cpu_hotplug for ABI compatibility.
 config QMP_DEBUGFS_CLIENT
 	bool "Debugfs Client to communicate with AOP using QMP protocol"
 	depends on DEBUG_FS
