@@ -65,7 +65,7 @@ static void adsp_load_fw(struct work_struct *adsp_ldr_work)
 	const char *img_name;
 
 	if (!pdev) {
-		dev_err(&pdev->dev, "%s: Platform device null\n", __func__);
+		pr_err("%s: Platform device null\n", __func__);
 		goto fail;
 	}
 

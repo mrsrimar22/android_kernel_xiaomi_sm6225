@@ -119,8 +119,8 @@ int audio_pdr_service_deregister(void *service_handle,
 {
 	int ret;
 
-	if (service_handle == NULL) {
-		pr_err("%s: service handle is NULL\n", __func__);
+	if (IS_ERR_OR_NULL(service_handle)) {
+		pr_err("%s: service handle is invalid\n", __func__);
 		ret = -EINVAL;
 		goto done;
 	}
