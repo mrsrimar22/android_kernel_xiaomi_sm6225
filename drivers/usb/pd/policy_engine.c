@@ -250,6 +250,7 @@ static void *usbpd_ipc_log;
 #define PD_SRC_CAP_EXT_DB_LEN	24
 #define PD_STATUS_DB_LEN	6
 #define PD_BATTERY_CAP_DB_LEN	9
+#define PD_BATTERY_DB_INVALID	0xFF
 
 #define PD_MAX_EXT_MSG_LEN		260
 #define PD_MAX_EXT_MSG_LEGACY_LEN	26
@@ -4527,7 +4528,7 @@ static ssize_t get_battery_cap_store(struct device *dev,
 
 	if (pd->spec_rev == USBPD_REV_20 || kstrtou32(buf, 0, &val)
 			|| val != 1) {
-		pd->get_battery_cap_db = -EINVAL;
+		pd->get_battery_cap_db = PD_BATTERY_DB_INVALID;
 		return -EINVAL;
 	}
 
@@ -4544,7 +4545,7 @@ static ssize_t get_battery_cap_show(struct device *dev,
 	int i, len = 0;
 	struct usbpd *pd = dev_get_drvdata(dev);
 
-	if (pd->get_battery_cap_db == -EINVAL)
+	if (pd->get_battery_cap_db == PD_BATTERY_DB_INVALID)
 		return -EINVAL;
 
 	for (i = 0; i < PD_BATTERY_CAP_DB_LEN; i++)
@@ -4566,7 +4567,7 @@ static ssize_t get_battery_status_store(struct device *dev,
 
 	if (pd->spec_rev == USBPD_REV_20 || kstrtou32(buf, 0, &val)
 			|| val != 1) {
-		pd->get_battery_status_db = -EINVAL;
+		pd->get_battery_status_db = PD_BATTERY_DB_INVALID;
 		return -EINVAL;
 	}
 
@@ -4582,7 +4583,7 @@ static ssize_t get_battery_status_show(struct device *dev,
 {
 	struct usbpd *pd = dev_get_drvdata(dev);
 
-	if (pd->get_battery_status_db == -EINVAL)
+	if (pd->get_battery_status_db == PD_BATTERY_DB_INVALID)
 		return -EINVAL;
 
 	return scnprintf(buf, PAGE_SIZE, "0x%08x\n", pd->battery_sts_dobj);
