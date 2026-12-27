@@ -3803,6 +3803,7 @@ int snd_soc_get_dai_name(struct of_phandle_args *args,
 		} else {
 			struct snd_soc_dai *dai;
 			int id = -1;
+			bool found = false;
 
 			switch (args->args_count) {
 			case 0:
@@ -3825,9 +3826,16 @@ int snd_soc_get_dai_name(struct of_phandle_args *args,
 
 			/* find target DAI */
 			list_for_each_entry(dai, &pos->dai_list, list) {
-				if (id == 0)
+				if (id == 0) {
+					found = true;
 					break;
+				}
 				id--;
+			}
+
+			if (!found) {
+				ret = -EINVAL;
+				continue;
 			}
 
 			*dai_name = dai->driver->name;
