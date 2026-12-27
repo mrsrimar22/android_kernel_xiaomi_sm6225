@@ -2360,7 +2360,7 @@ QDF_STATUS hdd_wmm_connect(struct hdd_adapter *adapter,
 				adapter->hdd_wmm_status.ac_status[ac].
 				is_access_allowed = true;
 			}
-			if (!roam_info->fReassocReq &&
+			if (roam_info && !roam_info->fReassocReq &&
 			    !sme_neighbor_roam_is11r_assoc(
 						mac_handle,
 						adapter->vdev_id) &&

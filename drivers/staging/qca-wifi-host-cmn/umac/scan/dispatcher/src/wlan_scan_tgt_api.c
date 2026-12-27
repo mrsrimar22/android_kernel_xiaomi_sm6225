@@ -220,14 +220,17 @@ tgt_scan_event_handler(struct wlan_objmgr_psoc *psoc,
 		struct scan_event_info *event_info)
 {
 	struct scheduler_msg msg = {0};
-	struct scan_event *event = &event_info->event;
-	uint8_t vdev_id = event->vdev_id;
+	struct scan_event *event;
+	u8 vdev_id;
 	QDF_STATUS status;
 
 	if (!psoc || !event_info) {
 		scm_err("psoc: 0x%pK, event_info: 0x%pK", psoc, event_info);
 		return QDF_STATUS_E_NULL_VALUE;
 	}
+
+	event = &event_info->event;
+	vdev_id = event->vdev_id;
 
 	event_info->vdev =
 		wlan_objmgr_get_vdev_by_id_from_psoc(psoc,

@@ -1809,6 +1809,11 @@ void lim_process_action_frame(struct mac_context *mac_ctx,
 		return;
 	}
 
+	if (!session) {
+		pe_debug("session is NULL");
+		return;
+	}
+
 #ifdef WLAN_FEATURE_11W
 	if (lim_is_robust_mgmt_action_frame(action_hdr->category) &&
 	   lim_drop_unprotected_action_frame(mac_ctx, session,

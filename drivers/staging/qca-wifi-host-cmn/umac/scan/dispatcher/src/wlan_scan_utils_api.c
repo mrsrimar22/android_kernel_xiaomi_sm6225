@@ -1885,11 +1885,11 @@ static QDF_STATUS util_scan_parse_mbssid(struct wlan_objmgr_pdev *pdev,
 		if (!tmp)
 			break;
 
-		mbssid_info.profile_count = 1 << tmp[2];
-		mbssid_end_pos = tmp + tmp[1] + 2;
-		/* Skip Element ID, Len, MaxBSSID Indicator */
 		if (tmp[1] < 4)
 			break;
+
+		mbssid_info.profile_count = 1 << tmp[2];
+		mbssid_end_pos = tmp + tmp[1] + 2;
 		for (subelement = tmp + 3; subelement < mbssid_end_pos - 1;
 		     subelement += 2 + subelement[1]) {
 			subie_len = subelement[1];
