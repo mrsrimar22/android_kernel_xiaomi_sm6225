@@ -1428,13 +1428,14 @@ static int adreno_read_speed_bin(struct platform_device *pdev,
 	buf = nvmem_cell_read(cell, &len);
 	nvmem_cell_put(cell);
 
-	if (!IS_ERR(buf)) {
-		memcpy(&adreno_dev->speed_bin, buf,
-				min(len, sizeof(adreno_dev->speed_bin)));
-		kfree(buf);
-	}
+	if (IS_ERR(buf))
+		return PTR_ERR(buf);
 
-	return PTR_ERR_OR_ZERO(buf);
+	memcpy(&adreno_dev->speed_bin, buf,
+			min(len, sizeof(adreno_dev->speed_bin)));
+	kfree(buf);
+
+	return 0;
 }
 
 static int adreno_read_gpu_model_fuse(struct platform_device *pdev)
