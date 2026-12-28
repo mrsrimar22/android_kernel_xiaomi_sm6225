@@ -913,27 +913,30 @@ unbind:
 }
 EXPORT_SYMBOL_GPL(thermal_zone_unbind_cooling_device);
 
-static void thermal_release(struct device *dev)
+static void thermal_zone_device_release(struct device *dev)
 {
-	struct thermal_zone_device *tz;
-	struct thermal_cooling_device *cdev;
+	struct thermal_zone_device *tz = to_thermal_zone(dev);
 
-	if (!strncmp(dev_name(dev), "thermal_zone",
-		     sizeof("thermal_zone") - 1)) {
-		tz = to_thermal_zone(dev);
-		thermal_zone_destroy_device_groups(tz);
-		thermal_set_governor(tz, NULL);
-		kfree(tz);
-	} else if (!strncmp(dev_name(dev), "cooling_device",
-			    sizeof("cooling_device") - 1)) {
-		cdev = to_cooling_device(dev);
-		kfree(cdev);
-	}
+	thermal_zone_destroy_device_groups(tz);
+	thermal_set_governor(tz, NULL);
+	ida_destroy(&tz->ida);
+	mutex_destroy(&tz->lock);
+	ida_simple_remove(&thermal_tz_ida, tz->id);
+	kfree(tz);
+}
+
+static void thermal_cdev_release(struct device *dev)
+{
+	struct thermal_cooling_device *cdev = to_cooling_device(dev);
+
+	thermal_cooling_device_destroy_sysfs(cdev);
+	mutex_destroy(&cdev->lock);
+	ida_simple_remove(&thermal_cdev_ida, cdev->id);
+	kfree(cdev);
 }
 
 static struct class thermal_class = {
 	.name = "thermal",
-	.dev_release = thermal_release,
 };
 
 static inline
@@ -1058,15 +1061,18 @@ __thermal_cooling_device_register(struct device_node *np,
 	cdev->ops = ops;
 	cdev->updated = false;
 	cdev->device.class = &thermal_class;
+	cdev->device.release = thermal_cdev_release;
 	cdev->devdata = devdata;
 	cdev->sysfs_cur_state_req = 0;
 	cdev->sysfs_min_state_req = ULONG_MAX;
 	thermal_cooling_device_setup_sysfs(cdev);
-	dev_set_name(&cdev->device, "cooling_device%d", cdev->id);
+	result = dev_set_name(&cdev->device, "cooling_device%d", cdev->id);
+	if (result)
+		goto remove_sysfs;
+
 	result = device_register(&cdev->device);
 	if (result) {
-		ida_simple_remove(&thermal_cdev_ida, cdev->id);
-		kfree(cdev);
+		put_device(&cdev->device);
 		return ERR_PTR(result);
 	}
 
@@ -1086,6 +1092,13 @@ __thermal_cooling_device_register(struct device_node *np,
 	mutex_unlock(&thermal_list_lock);
 
 	return cdev;
+
+remove_sysfs:
+	thermal_cooling_device_destroy_sysfs(cdev);
+	mutex_destroy(&cdev->lock);
+	ida_simple_remove(&thermal_cdev_ida, cdev->id);
+	kfree(cdev);
+	return ERR_PTR(result);
 }
 
 /**
@@ -1192,9 +1205,7 @@ void thermal_cooling_device_unregister(struct thermal_cooling_device *cdev)
 
 	mutex_unlock(&thermal_list_lock);
 
-	ida_simple_remove(&thermal_cdev_ida, cdev->id);
 	device_del(&cdev->device);
-	thermal_cooling_device_destroy_sysfs(cdev);
 	put_device(&cdev->device);
 }
 EXPORT_SYMBOL_GPL(thermal_cooling_device_unregister);
@@ -1272,6 +1283,7 @@ thermal_zone_device_register(const char *type, int trips, int mask,
 	struct thermal_zone_device *tz;
 	enum thermal_trip_type trip_type;
 	int trip_temp;
+	int id;
 	int result;
 	int count;
 	struct thermal_governor *governor;
@@ -1298,15 +1310,18 @@ thermal_zone_device_register(const char *type, int trips, int mask,
 	INIT_LIST_HEAD(&tz->thermal_instances);
 	ida_init(&tz->ida);
 	mutex_init(&tz->lock);
-	result = ida_simple_get(&thermal_tz_ida, 0, 0, GFP_KERNEL);
-	if (result < 0)
+	id = ida_simple_get(&thermal_tz_ida, 0, 0, GFP_KERNEL);
+	if (id < 0) {
+		result = id;
 		goto free_tz;
+	}
 
-	tz->id = result;
+	tz->id = id;
 	strlcpy(tz->type, type, sizeof(tz->type));
 	tz->ops = ops;
 	tz->tzp = tzp;
 	tz->device.class = &thermal_class;
+	tz->device.release = thermal_zone_device_release;
 	tz->devdata = devdata;
 	tz->trips = trips;
 	tz->passive_delay = passive_delay;
@@ -1323,10 +1338,13 @@ thermal_zone_device_register(const char *type, int trips, int mask,
 	/* A new thermal zone needs to be updated anyway. */
 	atomic_set(&tz->need_update, 1);
 
-	dev_set_name(&tz->device, "thermal_zone%d", tz->id);
-	result = device_register(&tz->device);
+	result = dev_set_name(&tz->device, "thermal_zone%d", tz->id);
 	if (result)
 		goto remove_device_groups;
+
+	result = device_register(&tz->device);
+	if (result)
+		goto release_device;
 
 	for (count = 0; count < trips; count++) {
 		if (tz->ops->get_trip_type(tz, count, &trip_type))
@@ -1377,15 +1395,20 @@ thermal_zone_device_register(const char *type, int trips, int mask,
 	return tz;
 
 unregister:
-	ida_simple_remove(&thermal_tz_ida, tz->id);
 	device_unregister(&tz->device);
+	return ERR_PTR(result);
+
+release_device:
+	put_device(&tz->device);
 	return ERR_PTR(result);
 
 remove_device_groups:
 	thermal_zone_destroy_device_groups(tz);
 remove_id:
-	ida_simple_remove(&thermal_tz_ida, tz->id);
+	ida_simple_remove(&thermal_tz_ida, id);
 free_tz:
+	ida_destroy(&tz->ida);
+	mutex_destroy(&tz->lock);
 	kfree(tz);
 	return ERR_PTR(result);
 }
@@ -1441,9 +1464,6 @@ void thermal_zone_device_unregister(struct thermal_zone_device *tz)
 	cancel_delayed_work_sync(&tz->poll_queue);
 
 	thermal_remove_hwmon_sysfs(tz);
-	ida_simple_remove(&thermal_tz_ida, tz->id);
-	ida_destroy(&tz->ida);
-	mutex_destroy(&tz->lock);
 	device_unregister(&tz->device);
 }
 EXPORT_SYMBOL_GPL(thermal_zone_device_unregister);
