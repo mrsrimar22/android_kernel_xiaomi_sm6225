@@ -33,6 +33,7 @@
 #include <linux/pagemap.h>
 #include <linux/slab.h>
 #include <linux/rbtree.h>
+#include <linux/preempt.h>
 #include <linux/dma-mapping.h> /* for DMA_*_DEVICE */
 
 #include "rds.h"
@@ -454,7 +455,7 @@ void rds_rdma_unuse(struct rds_sock *rs, u32 r_key, int force)
 	}
 }
 
-void rds_rdma_free_op(struct rm_rdma_op *ro)
+void rds_rdma_op_release_pages(struct rm_rdma_op *ro)
 {
 	unsigned int i;
 
@@ -470,13 +471,30 @@ void rds_rdma_free_op(struct rm_rdma_op *ro)
 		}
 		put_page(page);
 	}
+}
+
+void rds_rdma_free_op(struct rm_rdma_op *ro)
+{
+	if (in_task() || ro->op_write) {
+		/* An RDMA write's pages are only read by the remote
+		 * side; releasing them without dirtying them does not
+		 * take the page lock.
+		 */
+		rds_rdma_op_release_pages(ro);
+	} else {
+		/* Dirtying the pages can take non-irq-safe filesystem
+		 * locks and may sleep; leave them pinned and have
+		 * rds_message_put() release them from process context.
+		 */
+		ro->op_unpin_deferred = 1;
+	}
 
 	kfree(ro->op_notifier);
 	ro->op_notifier = NULL;
 	ro->op_active = 0;
 }
 
-void rds_atomic_free_op(struct rm_atomic_op *ao)
+void rds_atomic_op_release_page(struct rm_atomic_op *ao)
 {
 	struct page *page = sg_page(ao->op_sg);
 
@@ -485,6 +503,19 @@ void rds_atomic_free_op(struct rm_atomic_op *ao)
 	 * to local memory */
 	set_page_dirty(page);
 	put_page(page);
+}
+
+void rds_atomic_free_op(struct rm_atomic_op *ao)
+{
+	if (in_task()) {
+		rds_atomic_op_release_page(ao);
+	} else {
+		/* Dirtying the page can take non-irq-safe filesystem
+		 * locks and may sleep; leave it pinned and have
+		 * rds_message_put() release it from process context.
+		 */
+		ao->op_unpin_deferred = 1;
+	}
 
 	kfree(ao->op_notifier);
 	ao->op_notifier = NULL;

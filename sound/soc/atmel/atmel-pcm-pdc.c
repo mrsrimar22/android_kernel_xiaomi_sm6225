@@ -369,6 +369,8 @@ static int atmel_pcm_open(struct snd_pcm_substream *substream)
 	}
 	runtime->private_data = prtd;
 
+	return 0;
+
  out:
 	return ret;
 }

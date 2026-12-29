@@ -1862,6 +1862,7 @@ err2:
 err_use:
 	nf_tables_unregister_hook(net, table, chain);
 err1:
+	synchronize_rcu();
 	nf_tables_chain_destroy(chain);
 
 	return err;
@@ -4675,6 +4676,8 @@ static int nft_add_set_elem(struct nft_ctx *ctx, struct nft_set *set,
 	struct nft_data_desc desc;
 	enum nft_registers dreg;
 	struct nft_trans *trans;
+	unsigned int max, nelems;
+	bool set_full = false;
 	u32 flags = 0;
 	u64 timeout;
 	u8 ulen;
@@ -4829,9 +4832,16 @@ static int nft_add_set_elem(struct nft_ctx *ctx, struct nft_set *set,
 	if (obj)
 		*nft_set_ext_obj(ext) = obj;
 
+	max = set->size ? set->size + set->ndeact : UINT_MAX;
+	nelems = atomic_inc_return(&set->nelems);
+	if (nelems > max)
+		set_full = true;
+
 	trans = nft_trans_elem_alloc(ctx, NFT_MSG_NEWSETELEM, set);
-	if (trans == NULL)
-		goto err4;
+	if (trans == NULL) {
+		err = -ENOMEM;
+		goto err_set_size;
+	}
 
 	ext->genmask = nft_genmask_cur(ctx->net);
 
@@ -4859,20 +4869,15 @@ static int nft_add_set_elem(struct nft_ctx *ctx, struct nft_set *set,
 		goto err5;
 	}
 
-	if (set->size &&
-	    !atomic_add_unless(&set->nelems, 1, set->size + set->ndeact)) {
-		err = -ENFILE;
-		goto err6;
-	}
-
 	nft_trans_elem(trans) = elem;
 	nft_trans_commit_list_add_tail(ctx->net, trans);
-	return 0;
 
-err6:
-	set->ops->remove(ctx->net, set, &elem);
+	return set_full ? -ENFILE : 0;
+
 err5:
 	kfree(trans);
+err_set_size:
+	atomic_dec(&set->nelems);
 err4:
 	kfree(elem.priv);
 err3:
@@ -6030,6 +6035,12 @@ err6:
 err5:
 	for (k = i - 1; k >= 0; k--)
 		nf_unregister_net_hook(net, &flowtable->ops[k]);
+
+	/* Hooks are unregistered above, but packets may still be walking
+	 * the hook (priv points to &flowtable->data): wait for an rcu
+	 * grace period before releasing the flowtable.
+	 */
+	synchronize_rcu();
 
 	kfree(flowtable->ops);
 err4:

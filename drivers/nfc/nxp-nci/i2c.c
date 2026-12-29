@@ -385,8 +385,10 @@ nci_probe:
 				 nxp_nci_i2c_irq_thread_fn,
 				 IRQF_ONESHOT,
 				 NXP_NCI_I2C_DRIVER_NAME, phy);
-	if (r < 0)
+	if (r < 0) {
 		nfc_err(&client->dev, "Unable to register IRQ handler\n");
+		nxp_nci_remove(phy->ndev);
+	}
 
 probe_exit:
 	return r;
