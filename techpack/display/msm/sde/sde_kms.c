@@ -937,7 +937,7 @@ static void _sde_kms_drm_check_dpms(struct drm_atomic_state *old_state,
 		}
 
 		if ((old_mode != new_mode) || (old_fps != new_fps)) {
-			struct drm_panel_notifier notifier_data;
+			struct drm_panel_notifier notifier_data = { 0 };
 
 			SDE_EVT32(old_mode, new_mode, old_fps, new_fps,
 				connector->panel, crtc->state->active,
