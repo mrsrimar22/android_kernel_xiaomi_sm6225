@@ -533,7 +533,7 @@ struct cam_cdm {
 /* struct cam_cdm_private_dt_data - CDM hw custom dt data */
 struct cam_cdm_private_dt_data {
 	bool dt_cdm_shared;
-	uint32_t dt_num_supported_clients;
+	int dt_num_supported_clients;
 	const char *dt_cdm_client_name[CAM_PER_CDM_MAX_REGISTERED_CLIENTS];
 	bool config_fifo;
 	uint32_t fifo_depth[CAM_CDM_BL_FIFO_MAX];

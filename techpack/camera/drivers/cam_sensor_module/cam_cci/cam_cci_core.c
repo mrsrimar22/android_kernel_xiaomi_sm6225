@@ -643,7 +643,8 @@ static int32_t cam_cci_data_queue(struct cci_device *cci_dev,
 	struct cam_cci_ctrl *c_ctrl, enum cci_i2c_queue_t queue,
 	enum cci_i2c_sync sync_en)
 {
-	uint16_t i = 0, j = 0, k = 0, h = 0, len = 0;
+	uint16_t i = 0, j = 0, k = 0, h = 0;
+	int len = 0;
 	int32_t rc = 0, free_size = 0, en_seq_write = 0;
 	uint8_t data[12];
 	struct cam_sensor_i2c_reg_setting *i2c_msg =
@@ -1703,7 +1704,7 @@ static int32_t cam_cci_i2c_set_sync_prms(struct v4l2_subdev *sd,
 
 static int32_t cam_cci_release(struct v4l2_subdev *sd)
 {
-	uint8_t rc = 0;
+	int rc = 0;
 	struct cci_device *cci_dev;
 
 	cci_dev = v4l2_get_subdevdata(sd);

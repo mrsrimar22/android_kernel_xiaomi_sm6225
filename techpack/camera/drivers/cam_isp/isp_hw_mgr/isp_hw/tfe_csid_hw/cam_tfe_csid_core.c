@@ -740,7 +740,8 @@ static int cam_tfe_csid_enable_csi2(
 	const struct cam_tfe_csid_reg_offset       *csid_reg;
 	struct cam_hw_soc_info                     *soc_info;
 	struct cam_csid_ppi_cfg                     ppi_lane_cfg;
-	uint32_t ppi_index = 0, rc;
+	uint32_t ppi_index = 0;
+	int rc;
 	uint32_t val = 0;
 
 	csid_reg = csid_hw->csid_info->csid_reg;
@@ -837,7 +838,8 @@ static int cam_tfe_csid_disable_csi2(
 {
 	const struct cam_tfe_csid_reg_offset      *csid_reg;
 	struct cam_hw_soc_info                    *soc_info;
-	uint32_t ppi_index = 0, rc;
+	uint32_t ppi_index = 0;
+	int rc;
 
 	csid_reg = csid_hw->csid_info->csid_reg;
 	soc_info = &csid_hw->hw_info->soc_info;

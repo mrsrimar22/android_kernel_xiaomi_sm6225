@@ -606,6 +606,7 @@ EXPORT_SYMBOL(cam_res_mgr_shared_clk_config);
 static int cam_res_mgr_parse_dt(struct device *dev)
 {
 	int rc = 0, i = 0;
+	int gpio;
 	struct device_node *of_node = NULL;
 	struct cam_res_mgr_dt *dt = &cam_res->dt;
 
@@ -624,11 +625,12 @@ static int cam_res_mgr_parse_dt(struct device *dev)
 	}
 
 	for (i = 0; i < dt->num_shared_gpio; i++) {
-		dt->shared_gpio[i] = of_get_gpio(of_node, i);
-		if (dt->shared_gpio[i] < 0) {
+		gpio = of_get_gpio(of_node, i);
+		if (gpio < 0) {
 			CAM_ERR(CAM_RES, "Get shared gpio array failed.");
 			return -EINVAL;
 		}
+		dt->shared_gpio[i] = gpio;
 		CAM_DBG(CAM_UTIL, "shared_gpio[%d] = %d",
 				i, dt->shared_gpio[i]);
 	}
