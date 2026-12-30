@@ -537,9 +537,10 @@ end:
 		CAM_INFO(CAM_SMMU,
 			"Closest map fd %d 0x%lx %zu-%zu 0x%lx-0x%lx buf=%pK mem %0x",
 			closest_mapping->ion_fd, current_addr,
-			mapping->len, closest_mapping->len,
+			closest_mapping->len, closest_mapping->len,
 			(unsigned long)closest_mapping->paddr,
-			(unsigned long)closest_mapping->paddr + mapping->len,
+			(unsigned long)closest_mapping->paddr +
+				closest_mapping->len,
 			closest_mapping->buf,
 			buf_handle);
 	} else
