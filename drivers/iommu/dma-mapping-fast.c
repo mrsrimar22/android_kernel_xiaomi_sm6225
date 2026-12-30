@@ -430,6 +430,8 @@ static int fast_smmu_map_sg(struct device *dev, struct scatterlist *sg,
 	size_t unused;
 
 	iova_len = iommu_dma_prepare_map_sg(dev, mapping->iovad, sg, nents);
+	if (!iova_len)
+		goto fail;
 
 	spin_lock_irqsave(&mapping->lock, flags);
 	iova = __fast_smmu_alloc_iova(mapping, attrs, iova_len);

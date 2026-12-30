@@ -280,6 +280,8 @@ typedef struct fsnotify_mark_connector __rcu *fsnotify_connp_t;
 struct fsnotify_mark_connector {
 	spinlock_t lock;
 	unsigned int type;	/* Type of object [lock] */
+#define FSNOTIFY_CONN_FLAG_DESTROYING	0x01
+	unsigned int flags;	/* flags [lock] */
 	union {
 		/* Object pointer [lock] */
 		fsnotify_connp_t *obj;

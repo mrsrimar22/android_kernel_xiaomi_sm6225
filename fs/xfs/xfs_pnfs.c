@@ -131,10 +131,9 @@ xfs_fs_map_blocks(
 	if (!write)
 		limit = max(limit, round_up(i_size_read(inode),
 				     inode->i_sb->s_blocksize));
-	if (offset > limit)
+	if (offset < 0 || offset >= limit)
 		goto out_unlock;
-	if (offset > limit - length)
-		length = limit - offset;
+	length = min_t(u64, length, limit - offset);
 
 	error = filemap_write_and_wait(inode->i_mapping);
 	if (error)
@@ -177,6 +176,18 @@ xfs_fs_map_blocks(
 			 * present even after a server crash.
 			 */
 			flags |= XFS_PREALLOC_SET | XFS_PREALLOC_SYNC;
+		} else if (!(ip->i_d.di_flags & XFS_DIFLAG_PREALLOC) &&
+		    imap.br_startoff + imap.br_blockcount >
+		    XFS_B_TO_FSB(mp, XFS_ISIZE(ip))) {
+			/*
+			 * Blocks past EOF that were allocated for buffered
+			 * writes, such as speculative preallocation, can be
+			 * freed by xfs_free_eofblocks() without breaking the
+			 * layout unless the inode is marked as preallocated.
+			 * Mark it before handing them out for writing, as for
+			 * blocks allocated above.
+			 */
+			flags |= XFS_PREALLOC_SET;
 		}
 
 		error = xfs_update_prealloc_flags(ip, flags);
@@ -260,9 +271,7 @@ xfs_fs_commit_blocks(
 		if (start > size)
 			continue;
 
-		end = start + maps[i].length;
-		if (end > size)
-			end = size;
+		end = start + min_t(u64, maps[i].length, size - start);
 
 		length = end - start;
 		if (!length)

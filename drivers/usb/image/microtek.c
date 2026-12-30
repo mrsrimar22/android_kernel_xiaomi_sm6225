@@ -498,6 +498,7 @@ static void mts_do_sg (struct urb* transfer)
 	if (unlikely(status)) {
                 context->srb->result = (status == -ENOENT ? DID_ABORT : DID_ERROR)<<16;
 		mts_transfer_cleanup(transfer);
+		return;
         }
 
 	sg = scsi_sglist(context->srb);

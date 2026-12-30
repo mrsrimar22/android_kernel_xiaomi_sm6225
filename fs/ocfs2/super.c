@@ -400,6 +400,7 @@ static ssize_t ocfs2_debug_read(struct file *file, char __user *buf,
 #endif	/* CONFIG_DEBUG_FS */
 
 static const struct file_operations ocfs2_osb_debug_fops = {
+	.owner =	THIS_MODULE,
 	.open =		ocfs2_osb_debug_open,
 	.release =	ocfs2_debug_release,
 	.read =		ocfs2_debug_read,
@@ -1929,6 +1930,9 @@ static void ocfs2_dismount_volume(struct super_block *sb, int mnt_err)
 	WARN_ON(!llist_empty(&osb->dquot_drop_list));
 	/* Wait for worker to be done with the work structure in osb */
 	cancel_work_sync(&osb->dquot_drop_work);
+
+	/* Stop recovery producers before releasing their local allocators. */
+	ocfs2_recovery_stop(osb);
 
 	ocfs2_shutdown_local_alloc(osb);
 

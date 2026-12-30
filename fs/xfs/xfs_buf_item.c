@@ -353,10 +353,18 @@ xfs_buf_item_format(
  * This is called to pin the buffer associated with the buf log item in memory
  * so it cannot be written out.
  *
- * We also always take a reference to the buffer log item here so that the bli
- * is held while the item is pinned in memory. This means that we can
- * unconditionally drop the reference count a transaction holds when the
- * transaction is completed.
+ * We take a reference to the buffer log item here so that the bli life cycle
+ * extends at least until the buffer is unpinned by xfs_buf_item_unpin() and
+ * inserted into the AIL.
+ *
+ * We also need to take a reference to the buffer itself, as the bli unpin
+ * processing requires accessing the buffer after the bli has dropped the final
+ * bli reference.  See xfs_buf_item_unpin() for an explanation.  If unpins race
+ * to drop the final bli reference and only the bli owns a reference to the
+ * buffer, then the loser of the race can have the buffer freed from under it
+ * (e.g. on shutdown).  Taking a buffer reference per pin count ensures the
+ * life cycle of the buffer extends for as long as we hold the buffer pin
+ * reference in xfs_buf_item_unpin().
  */
 STATIC void
 xfs_buf_item_pin(
@@ -371,22 +379,29 @@ xfs_buf_item_pin(
 
 	trace_xfs_buf_item_pin(bip);
 
+	xfs_buf_hold(bip->bli_buf);
 	atomic_inc(&bip->bli_refcount);
 	atomic_inc(&bip->bli_buf->b_pin_count);
 }
 
 /*
- * This is called to unpin the buffer associated with the buf log
- * item which was previously pinned with a call to xfs_buf_item_pin().
+ * This is called to unpin the buffer associated with the buf log item which
+ * was previously pinned with a call to xfs_buf_item_pin().  We enter this
+ * function with a buffer pin count, a buffer reference and a bli reference.
  *
- * Also drop the reference to the buf item for the current transaction.
- * If the XFS_BLI_STALE flag is set and we are the last reference,
- * then free up the buf log item and unlock the buffer.
+ * We must drop the bli reference before we unpin the buffer because the AIL
+ * doesn't acquire a bli reference whenever it accesses it. Therefore if the
+ * refcount drops to zero, the bli could still be AIL resident and the buffer
+ * submitted for I/O (and freed on completion) at any point before we return.
+ * This race condition can also occur in shutdown situations where we abort and
+ * unpin buffers from contexts other than journal IO completion.
  *
- * If the remove flag is set we are called from uncommit in the
- * forced-shutdown path.  If that is true and the reference count on
- * the log item is going to drop to zero we need to free the item's
- * descriptor in the transaction.
+ * Hence we have to hold a buffer reference per pin count to ensure that the
+ * buffer cannot be freed until we have finished processing the unpin
+ * operation.  The reference is taken in xfs_buf_item_pin(), and we must hold
+ * it until we are done processing the buffer state. In the case of an abort
+ * (remove = true) then we re-use the current pin reference as the IO reference
+ * we hand off to IO failure handling.
  */
 STATIC void
 xfs_buf_item_unpin(
@@ -437,6 +452,15 @@ xfs_buf_item_unpin(
 		}
 
 		/*
+		 * The buffer has been locked and referenced since it was marked
+		 * stale so we own both lock and reference exclusively here.  We
+		 * do not need the pin reference any more, so drop it now so
+		 * that we only have one reference to drop once item completion
+		 * processing is complete.
+		 */
+		xfs_buf_rele(bp);
+
+		/*
 		 * If we get called here because of an IO error, we may
 		 * or may not have the item on the AIL. xfs_trans_ail_delete()
 		 * will take care of that situation.
@@ -454,31 +478,43 @@ xfs_buf_item_unpin(
 			ASSERT(bp->b_log_item == NULL);
 		}
 		xfs_buf_relse(bp);
-	} else if (freed && remove) {
+		return;
+	}
+
+	if (freed && remove) {
 		/*
-		 * There are currently two references to the buffer - the active
-		 * LRU reference and the buf log item. What we are about to do
-		 * here - simulate a failed IO completion - requires 3
-		 * references.
+		 * We need to simulate a failed async IO completion here to
+		 * ensure that the correct error completion is run on this
+		 * buffer.  This requires a reference to the buffer and for the
+		 * buffer to be locked.  We can safely pass ownership of the pin
+		 * reference to the IO to ensure that nothing can free the
+		 * buffer while we wait for the lock and then run the IO failure
+		 * completion.
 		 *
 		 * The LRU reference is removed by the xfs_buf_stale() call. The
 		 * buf item reference is removed by the xfs_buf_iodone()
 		 * callback that is run by xfs_buf_do_callbacks() during ioend
 		 * processing (via the bp->b_iodone callback), and then finally
-		 * the ioend processing will drop the IO reference if the buffer
-		 * is marked XBF_ASYNC.
-		 *
-		 * Hence we need to take an additional reference here so that IO
-		 * completion processing doesn't free the buffer prematurely.
+		 * the ioend processing will drop the IO reference (the pin
+		 * reference transferred above) because the buffer is marked
+		 * XBF_ASYNC.
 		 */
 		xfs_buf_lock(bp);
-		xfs_buf_hold(bp);
 		bp->b_flags |= XBF_ASYNC;
 		xfs_buf_ioerror(bp, -EIO);
 		bp->b_flags &= ~XBF_DONE;
 		xfs_buf_stale(bp);
 		xfs_buf_ioend(bp);
+		return;
 	}
+
+	/*
+	 * The bli is still active, or it has been freed and passed to the AIL
+	 * or to buffer IO completion to manage the remaining bli/buffer life
+	 * cycle.  There is nothing left for us to do here, so drop the pin
+	 * reference to the buffer.
+	 */
+	xfs_buf_rele(bp);
 }
 
 /*

@@ -317,6 +317,11 @@ struct dm_target {
 	bool split_discard_bios:1;
 
 	/*
+	 * Set if this target requires stable data during writeback.
+	 */
+	bool needs_stable_writes:1;
+
+	/*
 	 * Set if inline crypto capabilities from this target's underlying
 	 * device(s) can be exposed via the device-mapper device.
 	 */
