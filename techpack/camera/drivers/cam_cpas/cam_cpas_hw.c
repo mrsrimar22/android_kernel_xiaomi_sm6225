@@ -2124,6 +2124,7 @@ int cam_cpas_hw_probe(struct platform_device *pdev,
 		}
 	} else {
 		CAM_ERR(CAM_CPAS, "Invalid get_hw_info");
+		rc = -EINVAL;
 		goto disable_soc_res;
 	}
 

@@ -1894,6 +1894,7 @@ static int cam_smmu_map_buffer_validate(struct dma_buf *buf,
 		domain = iommu_cb_set.cb_info[idx].domain;
 		if (!domain) {
 			CAM_ERR(CAM_SMMU, "CB has no domain set");
+			rc = -EINVAL;
 			goto err_unmap_sg;
 		}
 

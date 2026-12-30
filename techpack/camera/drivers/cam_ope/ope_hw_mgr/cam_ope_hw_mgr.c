@@ -3925,14 +3925,19 @@ static int cam_ope_mgr_init_devs(struct device_node *of_node)
 			child_pdev);
 		if (!child_dev_intf) {
 			CAM_ERR(CAM_OPE, "no child device");
+			rc = -ENODEV;
 			of_node_put(child_node);
 			goto compat_hw_name_failed;
 		}
 		ope_hw_mgr->devices[child_dev_intf->hw_type]
 			[child_dev_intf->hw_idx] = child_dev_intf;
 
-		if (!child_dev_intf->hw_ops.process_cmd)
+		if (!child_dev_intf->hw_ops.process_cmd) {
+			CAM_ERR(CAM_OPE, "process_cmd is not defined");
+			rc = -EINVAL;
+			of_node_put(child_node);
 			goto compat_hw_name_failed;
+		}
 
 		of_node_put(child_node);
 	}

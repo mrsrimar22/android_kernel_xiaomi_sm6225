@@ -1056,6 +1056,7 @@ static int cam_tfe_hw_mgr_acquire_res_tfe_in(
 			break;
 		default:
 			CAM_ERR(CAM_ISP, "Wrong TFE CSID Resource Node");
+			rc = -EINVAL;
 			goto err;
 		}
 		tfe_src_res->res_type = tfe_acquire.rsrc_type;
@@ -1499,6 +1500,7 @@ static int cam_tfe_hw_mgr_acquire_res_tfe_csid_rdi(
 					CAM_ERR(CAM_ISP,
 						"Acquire RDI:%d rsrc failed",
 						path_res_id);
+					rc = -EINVAL;
 					goto put_res;
 				}
 
@@ -5636,6 +5638,7 @@ int cam_tfe_hw_mgr_init(struct cam_hw_mgr_intf *hw_mgr_intf, int *iommu_hdl)
 	if (cam_smmu_get_handle("cam-secure",
 		&g_tfe_hw_mgr.mgr_common.img_iommu_hdl_secure)) {
 		CAM_ERR(CAM_ISP, "Failed to get secure iommu handle");
+		rc = -EINVAL;
 		goto secure_fail;
 	}
 
