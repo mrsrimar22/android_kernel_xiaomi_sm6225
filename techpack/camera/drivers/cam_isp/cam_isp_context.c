@@ -2015,6 +2015,7 @@ static int __cam_isp_ctx_fs2_reg_upd_in_applied_state(
 {
 	int rc = 0;
 	struct cam_ctx_request  *req = NULL;
+	struct cam_ctx_request  *req_iter;
 	struct cam_context      *ctx = ctx_isp->base;
 	struct cam_isp_ctx_req  *req_isp;
 	struct cam_req_mgr_trigger_notify  notify;
@@ -2049,9 +2050,9 @@ static int __cam_isp_ctx_fs2_reg_upd_in_applied_state(
 
 	if (ctx->ctx_crm_intf && ctx->ctx_crm_intf->notify_trigger &&
 		ctx_isp->active_req_cnt <= 2) {
-		list_for_each_entry(req, &ctx->active_req_list, list) {
-			if (req->request_id > ctx_isp->reported_req_id) {
-				request_id = req->request_id;
+		list_for_each_entry(req_iter, &ctx->active_req_list, list) {
+			if (req_iter->request_id > ctx_isp->reported_req_id) {
+				request_id = req_iter->request_id;
 				ctx_isp->reported_req_id = request_id;
 				break;
 			}
